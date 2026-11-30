@@ -1,0 +1,4172 @@
+### TYPE ModuleNameSpace.Credential_Form
+
+== ModuleNameSpace.Credential_Form::CredUIPromptForCredentials CredUI_ReturnCodes CredUIPromptForCredentials(CREDUI_INFO ByRef, System.String, IntPtr, Int32, System.Text.StringBuilder, Int32, System.Text.StringBuilder, Int32, Boolean ByRef, CREDUI_FLAGS)
+   (no body)
+
+== ModuleNameSpace.Credential_Form::PromptForPassword User_Pwd PromptForPassword(System.String, System.String, System.String, System.String, System.Management.Automation.PSCredentialTypes, System.Management.Automation.PSCredentialUIOptions)
+  IL_0000: ldstr        ""
+  IL_0005: ldc.i4       128
+  IL_000A: newobj       StringBuilder::.ctor
+  IL_000F: stloc.0      
+  IL_0010: ldarg.3      
+  IL_0011: ldc.i4       128
+  IL_0016: newobj       StringBuilder::.ctor
+  IL_001B: stloc.1      
+  IL_001C: ldloca.s     V_2
+  IL_001E: initobj      ModuleNameSpace.Credential_Form+CREDUI_INFO
+  IL_0024: ldarg.1      
+  IL_0025: call         String::IsNullOrEmpty
+  IL_002A: brtrue.s     IL_0034
+  IL_002C: ldloca.s     V_2
+  IL_002E: ldarg.1      
+  IL_002F: stfld        CREDUI_INFO::pszMessageText
+  IL_0034: ldarg.0      
+  IL_0035: call         String::IsNullOrEmpty
+  IL_003A: brtrue.s     IL_0044
+  IL_003C: ldloca.s     V_2
+  IL_003E: ldarg.0      
+  IL_003F: stfld        CREDUI_INFO::pszCaptionText
+  IL_0044: ldloca.s     V_2
+  IL_0046: ldloc.2      
+  IL_0047: call         Marshal::SizeOf
+  IL_004C: stfld        CREDUI_INFO::cbSize
+  IL_0051: ldc.i4.0     
+  IL_0052: stloc.3      
+  IL_0053: ldc.i4.2     
+  IL_0054: stloc.s      V_4
+  IL_0056: ldarg.s      V_4
+  IL_0058: ldc.i4.1     
+  IL_0059: and          
+  IL_005A: ldc.i4.1     
+  IL_005B: bne.un.s     IL_0078
+  IL_005D: ldloc.s      V_4
+  IL_005F: ldc.i4       262144
+  IL_0064: or           
+  IL_0065: stloc.s      V_4
+  IL_0067: ldarg.s      V_5
+  IL_0069: ldc.i4.2     
+  IL_006A: and          
+  IL_006B: ldc.i4.2     
+  IL_006C: bne.un.s     IL_0078
+  IL_006E: ldloc.s      V_4
+  IL_0070: ldc.i4       128
+  IL_0075: or           
+  IL_0076: stloc.s      V_4
+  IL_0078: ldloca.s     V_2
+  IL_007A: ldarg.2      
+  IL_007B: ldsfld       IntPtr::Zero
+  IL_0080: ldc.i4.0     
+  IL_0081: ldloc.1      
+  IL_0082: ldc.i4       128
+  IL_0087: ldloc.0      
+  IL_0088: ldc.i4       128
+  IL_008D: ldloca.s     V_3
+  IL_008F: ldloc.s      V_4
+  IL_0091: call         Credential_Form::CredUIPromptForCredentials
+  IL_0096: stloc.s      V_5
+  IL_0098: ldloc.s      V_5
+  IL_009A: brtrue.s     IL_00CC
+  IL_009C: newobj       User_Pwd::.ctor
+  IL_00A1: stloc.s      V_6
+  IL_00A3: ldloc.s      V_6
+  IL_00A5: ldloc.1      
+  IL_00A6: callvirt     Object::ToString
+  IL_00AB: stfld        User_Pwd::User
+  IL_00B0: ldloc.s      V_6
+  IL_00B2: ldloc.0      
+  IL_00B3: callvirt     Object::ToString
+  IL_00B8: stfld        User_Pwd::Password
+  IL_00BD: ldloc.s      V_6
+  IL_00BF: ldstr        ""
+  IL_00C4: stfld        User_Pwd::Domain
+  IL_00C9: ldloc.s      V_6
+  IL_00CB: ret          
+  IL_00CC: ldnull       
+  IL_00CD: ret          
+### TYPE ModuleNameSpace.Credential_Form+CREDUI_INFO (nested)
+### TYPE ModuleNameSpace.Credential_Form+CREDUI_FLAGS (nested)
+### TYPE ModuleNameSpace.Credential_Form+CredUI_ReturnCodes (nested)
+### TYPE ModuleNameSpace.Credential_Form+User_Pwd (nested)
+### TYPE ModuleNameSpace.Credential_Form+CREDUI_INFO (nested)
+### TYPE ModuleNameSpace.Credential_Form+CREDUI_FLAGS (nested)
+### TYPE ModuleNameSpace.Credential_Form+CredUI_ReturnCodes (nested)
+### TYPE ModuleNameSpace.Credential_Form+User_Pwd (nested)
+### TYPE ModuleNameSpace.MainModuleRawUI
+
+== ModuleNameSpace.MainModuleRawUI::get_BackgroundColor System.ConsoleColor get_BackgroundColor()
+  IL_0000: ldarg.0      
+  IL_0001: ldfld        MainModuleRawUI::GUIBackgroundColor
+  IL_0006: ret          
+
+== ModuleNameSpace.MainModuleRawUI::set_BackgroundColor Void set_BackgroundColor(System.ConsoleColor)
+  IL_0000: ldarg.0      
+  IL_0001: ldarg.1      
+  IL_0002: stfld        MainModuleRawUI::GUIBackgroundColor
+  IL_0007: ret          
+
+== ModuleNameSpace.MainModuleRawUI::get_BufferSize System.Management.Automation.Host.Size get_BufferSize()
+  IL_0000: ldc.i4.s     120
+  IL_0002: ldc.i4.s     50
+  IL_0004: newobj       Size::.ctor
+  IL_0009: ret          
+
+== ModuleNameSpace.MainModuleRawUI::set_BufferSize Void set_BufferSize(System.Management.Automation.Host.Size)
+  IL_0000: ret          
+
+== ModuleNameSpace.MainModuleRawUI::get_CursorPosition System.Management.Automation.Host.Coordinates get_CursorPosition()
+  IL_0000: ldc.i4.0     
+  IL_0001: ldc.i4.0     
+  IL_0002: newobj       Coordinates::.ctor
+  IL_0007: ret          
+
+== ModuleNameSpace.MainModuleRawUI::set_CursorPosition Void set_CursorPosition(System.Management.Automation.Host.Coordinates)
+  IL_0000: ret          
+
+== ModuleNameSpace.MainModuleRawUI::get_CursorSize Int32 get_CursorSize()
+  IL_0000: ldc.i4.s     25
+  IL_0002: ret          
+
+== ModuleNameSpace.MainModuleRawUI::set_CursorSize Void set_CursorSize(Int32)
+  IL_0000: ret          
+
+== ModuleNameSpace.MainModuleRawUI::FlushInputBuffer Void FlushInputBuffer()
+  IL_0000: ldarg.0      
+  IL_0001: ldfld        MainModuleRawUI::Invisible_Form
+  IL_0006: brfalse.s    IL_001B
+  IL_0008: ldarg.0      
+  IL_0009: ldfld        MainModuleRawUI::Invisible_Form
+  IL_000E: callvirt     Form::Close
+  IL_0013: ldarg.0      
+  IL_0014: ldnull       
+  IL_0015: stfld        MainModuleRawUI::Invisible_Form
+  IL_001A: ret          
+  IL_001B: ldarg.0      
+  IL_001C: newobj       Form::.ctor
+  IL_0021: stfld        MainModuleRawUI::Invisible_Form
+  IL_0026: ldarg.0      
+  IL_0027: ldfld        MainModuleRawUI::Invisible_Form
+  IL_002C: ldc.r8       0
+  IL_0035: callvirt     Form::set_Opacity
+  IL_003A: ldarg.0      
+  IL_003B: ldfld        MainModuleRawUI::Invisible_Form
+  IL_0040: ldc.i4.0     
+  IL_0041: callvirt     Form::set_ShowInTaskbar
+  IL_0046: ldarg.0      
+  IL_0047: ldfld        MainModuleRawUI::Invisible_Form
+  IL_004C: ldc.i4.1     
+  IL_004D: callvirt     Control::set_Visible
+  IL_0052: ret          
+
+== ModuleNameSpace.MainModuleRawUI::get_ForegroundColor System.ConsoleColor get_ForegroundColor()
+  IL_0000: ldarg.0      
+  IL_0001: ldfld        MainModuleRawUI::GUIForegroundColor
+  IL_0006: ret          
+
+== ModuleNameSpace.MainModuleRawUI::set_ForegroundColor Void set_ForegroundColor(System.ConsoleColor)
+  IL_0000: ldarg.0      
+  IL_0001: ldarg.1      
+  IL_0002: stfld        MainModuleRawUI::GUIForegroundColor
+  IL_0007: ret          
+
+== ModuleNameSpace.MainModuleRawUI::GetBufferContents System.Management.Automation.Host.BufferCell[,] GetBufferContents(System.Management.Automation.Host.Rectangle)
+  IL_0000: ldarga.s     V_1
+  IL_0002: call         Rectangle::get_Bottom
+  IL_0007: ldarga.s     V_1
+  IL_0009: call         Rectangle::get_Top
+  IL_000E: sub          
+  IL_000F: ldc.i4.1     
+  IL_0010: add          
+  IL_0011: ldarga.s     V_1
+  IL_0013: call         Rectangle::get_Right
+  IL_0018: ldarga.s     V_1
+  IL_001A: call         Rectangle::get_Left
+  IL_001F: sub          
+  IL_0020: ldc.i4.1     
+  IL_0021: add          
+  IL_0022: newobj       BufferCell[,]::.ctor
+  IL_0027: stloc.0      
+  IL_0028: ldc.i4.0     
+  IL_0029: stloc.1      
+  IL_002A: br.s         IL_006B
+  IL_002C: ldc.i4.0     
+  IL_002D: stloc.2      
+  IL_002E: br.s         IL_0055
+  IL_0030: ldloc.0      
+  IL_0031: ldloc.1      
+  IL_0032: ldloc.2      
+  IL_0033: call         BufferCell[,]::Address
+  IL_0038: ldc.i4.s     32
+  IL_003A: ldarg.0      
+  IL_003B: ldfld        MainModuleRawUI::GUIForegroundColor
+  IL_0040: ldarg.0      
+  IL_0041: ldfld        MainModuleRawUI::GUIBackgroundColor
+  IL_0046: ldc.i4.0     
+  IL_0047: newobj       BufferCell::.ctor
+  IL_004C: stobj        System.Management.Automation.Host.BufferCell
+  IL_0051: ldloc.2      
+  IL_0052: ldc.i4.1     
+  IL_0053: add          
+  IL_0054: stloc.2      
+  IL_0055: ldloc.2      
+  IL_0056: ldarga.s     V_1
+  IL_0058: call         Rectangle::get_Right
+  IL_005D: ldarga.s     V_1
+  IL_005F: call         Rectangle::get_Left
+  IL_0064: sub          
+  IL_0065: ble.s        IL_0030
+  IL_0067: ldloc.1      
+  IL_0068: ldc.i4.1     
+  IL_0069: add          
+  IL_006A: stloc.1      
+  IL_006B: ldloc.1      
+  IL_006C: ldarga.s     V_1
+  IL_006E: call         Rectangle::get_Bottom
+  IL_0073: ldarga.s     V_1
+  IL_0075: call         Rectangle::get_Top
+  IL_007A: sub          
+  IL_007B: ble.s        IL_002C
+  IL_007D: ldloc.0      
+  IL_007E: ret          
+
+== ModuleNameSpace.MainModuleRawUI::get_KeyAvailable Boolean get_KeyAvailable()
+  IL_0000: ldc.i4.1     
+  IL_0001: ret          
+
+== ModuleNameSpace.MainModuleRawUI::get_MaxPhysicalWindowSize System.Management.Automation.Host.Size get_MaxPhysicalWindowSize()
+  IL_0000: ldc.i4       240
+  IL_0005: ldc.i4.s     84
+  IL_0007: newobj       Size::.ctor
+  IL_000C: ret          
+
+== ModuleNameSpace.MainModuleRawUI::get_MaxWindowSize System.Management.Automation.Host.Size get_MaxWindowSize()
+  IL_0000: ldc.i4.s     120
+  IL_0002: ldc.i4.s     84
+  IL_0004: newobj       Size::.ctor
+  IL_0009: ret          
+
+== ModuleNameSpace.MainModuleRawUI::ReadKey System.Management.Automation.Host.KeyInfo ReadKey(System.Management.Automation.Host.ReadKeyOptions)
+  IL_0000: ldarg.1      
+  IL_0001: ldc.i4.4     
+  IL_0002: and          
+  IL_0003: brfalse.s    IL_0017
+  IL_0005: ldarg.0      
+  IL_0006: callvirt     PSHostRawUserInterface::get_WindowTitle
+  IL_000B: ldstr        ""
+  IL_0010: ldc.i4.1     
+  IL_0011: call         ReadKey_Box::Show
+  IL_0016: ret          
+  IL_0017: ldarg.0      
+  IL_0018: callvirt     PSHostRawUserInterface::get_WindowTitle
+  IL_001D: ldstr        ""
+  IL_0022: ldc.i4.0     
+  IL_0023: call         ReadKey_Box::Show
+  IL_0028: ret          
+
+== ModuleNameSpace.MainModuleRawUI::ScrollBufferContents Void ScrollBufferContents(System.Management.Automation.Host.Rectangle, System.Management.Automation.Host.Coordinates, System.Management.Automation.Host.Rectangle, System.Management.Automation.Host.BufferCell)
+  IL_0000: ret          
+
+== ModuleNameSpace.MainModuleRawUI::SetBufferContents Void SetBufferContents(System.Management.Automation.Host.Rectangle, System.Management.Automation.Host.BufferCell)
+  IL_0000: ret          
+
+== ModuleNameSpace.MainModuleRawUI::SetBufferContents Void SetBufferContents(System.Management.Automation.Host.Coordinates, System.Management.Automation.Host.BufferCell[,])
+  IL_0000: ret          
+
+== ModuleNameSpace.MainModuleRawUI::get_WindowPosition System.Management.Automation.Host.Coordinates get_WindowPosition()
+  IL_0000: ldloca.s     V_0
+  IL_0002: initobj      System.Management.Automation.Host.Coordinates
+  IL_0008: ldloca.s     V_0
+  IL_000A: ldc.i4.0     
+  IL_000B: call         Coordinates::set_X
+  IL_0010: ldloca.s     V_0
+  IL_0012: ldc.i4.0     
+  IL_0013: call         Coordinates::set_Y
+  IL_0018: ldloc.0      
+  IL_0019: ret          
+
+== ModuleNameSpace.MainModuleRawUI::set_WindowPosition Void set_WindowPosition(System.Management.Automation.Host.Coordinates)
+  IL_0000: ret          
+
+== ModuleNameSpace.MainModuleRawUI::get_WindowSize System.Management.Automation.Host.Size get_WindowSize()
+  IL_0000: ldloca.s     V_0
+  IL_0002: initobj      System.Management.Automation.Host.Size
+  IL_0008: ldloca.s     V_0
+  IL_000A: ldc.i4.s     50
+  IL_000C: call         Size::set_Height
+  IL_0011: ldloca.s     V_0
+  IL_0013: ldc.i4.s     120
+  IL_0015: call         Size::set_Width
+  IL_001A: ldloc.0      
+  IL_001B: ret          
+
+== ModuleNameSpace.MainModuleRawUI::set_WindowSize Void set_WindowSize(System.Management.Automation.Host.Size)
+  IL_0000: ret          
+
+== ModuleNameSpace.MainModuleRawUI::get_WindowTitle System.String get_WindowTitle()
+  IL_0000: ldarg.0      
+  IL_0001: ldfld        MainModuleRawUI::GUITitle
+  IL_0006: ret          
+
+== ModuleNameSpace.MainModuleRawUI::set_WindowTitle Void set_WindowTitle(System.String)
+  IL_0000: ldarg.0      
+  IL_0001: ldarg.1      
+  IL_0002: stfld        MainModuleRawUI::GUITitle
+  IL_0007: ret          
+### TYPE ModuleNameSpace.Input_Box
+
+== ModuleNameSpace.Input_Box::MB_GetString IntPtr MB_GetString(UInt32)
+   (no body)
+
+== ModuleNameSpace.Input_Box::Show System.Windows.Forms.DialogResult Show(System.String, System.String, System.String ByRef, Boolean)
+  IL_0000: newobj       Form::.ctor
+  IL_0005: stloc.0      
+  IL_0006: ldloc.0      
+  IL_0007: ldc.r4       6
+  IL_000C: ldc.r4       13
+  IL_0011: newobj       SizeF::.ctor
+  IL_0016: callvirt     ContainerControl::set_AutoScaleDimensions
+  IL_001B: ldloc.0      
+  IL_001C: ldc.i4.1     
+  IL_001D: callvirt     ContainerControl::set_AutoScaleMode
+  IL_0022: newobj       Label::.ctor
+  IL_0027: stloc.1      
+  IL_0028: newobj       TextBox::.ctor
+  IL_002D: stloc.2      
+  IL_002E: newobj       Button::.ctor
+  IL_0033: stloc.3      
+  IL_0034: newobj       Button::.ctor
+  IL_0039: stloc.s      V_4
+  IL_003B: ldarg.1      
+  IL_003C: call         String::IsNullOrEmpty
+  IL_0041: brfalse.s    IL_0060
+  IL_0043: ldarg.3      
+  IL_0044: brfalse.s    IL_0053
+  IL_0046: ldloc.1      
+  IL_0047: ldstr        "Secure input:   "
+  IL_004C: callvirt     Control::set_Text
+  IL_0051: br.s         IL_0067
+  IL_0053: ldloc.1      
+  IL_0054: ldstr        "Input:          "
+  IL_0059: callvirt     Control::set_Text
+  IL_005E: br.s         IL_0067
+  IL_0060: ldloc.1      
+  IL_0061: ldarg.1      
+  IL_0062: callvirt     Control::set_Text
+  IL_0067: ldloc.1      
+  IL_0068: ldc.i4.s     9
+  IL_006A: ldc.i4.s     19
+  IL_006C: newobj       Point::.ctor
+  IL_0071: callvirt     Control::set_Location
+  IL_0076: ldloc.1      
+  IL_0077: ldloc.0      
+  IL_0078: call         Screen::FromControl
+  IL_007D: callvirt     Screen::get_Bounds
+  IL_0082: stloc.s      V_8
+  IL_0084: ldloca.s     V_8
+  IL_0086: call         Rectangle::get_Width
+  IL_008B: ldc.i4.5     
+  IL_008C: mul          
+  IL_008D: ldc.i4.8     
+  IL_008E: div          
+  IL_008F: ldc.i4.s     18
+  IL_0091: sub          
+  IL_0092: ldc.i4.0     
+  IL_0093: newobj       Size::.ctor
+  IL_0098: callvirt     Control::set_MaximumSize
+  IL_009D: ldloc.1      
+  IL_009E: ldc.i4.1     
+  IL_009F: callvirt     Control::set_AutoSize
+  IL_00A4: ldloc.0      
+  IL_00A5: callvirt     Control::get_Controls
+  IL_00AA: ldloc.1      
+  IL_00AB: callvirt     ControlCollection::Add
+  IL_00B0: ldarg.3      
+  IL_00B1: brfalse.s    IL_00BA
+  IL_00B3: ldloc.2      
+  IL_00B4: ldc.i4.1     
+  IL_00B5: callvirt     TextBox::set_UseSystemPasswordChar
+  IL_00BA: ldloc.2      
+  IL_00BB: ldarg.2      
+  IL_00BC: ldind.ref    
+  IL_00BD: callvirt     Control::set_Text
+  IL_00C2: ldloc.2      
+  IL_00C3: ldc.i4.s     12
+  IL_00C5: ldloc.1      
+  IL_00C6: callvirt     Control::get_Bottom
+  IL_00CB: ldloc.1      
+  IL_00CC: callvirt     Control::get_Right
+  IL_00D1: ldc.i4.s     12
+  IL_00D3: sub          
+  IL_00D4: ldc.i4.s     20
+  IL_00D6: callvirt     Control::SetBounds
+  IL_00DB: ldc.i4.0     
+  IL_00DC: call         Input_Box::MB_GetString
+  IL_00E1: call         Marshal::PtrToStringUni
+  IL_00E6: stloc.s      V_5
+  IL_00E8: ldloc.s      V_5
+  IL_00EA: call         String::IsNullOrEmpty
+  IL_00EF: brfalse.s    IL_00FE
+  IL_00F1: ldloc.3      
+  IL_00F2: ldstr        "OK"
+  IL_00F7: callvirt     Control::set_Text
+  IL_00FC: br.s         IL_0106
+  IL_00FE: ldloc.3      
+  IL_00FF: ldloc.s      V_5
+  IL_0101: callvirt     Control::set_Text
+  IL_0106: ldc.i4.1     
+  IL_0107: call         Input_Box::MB_GetString
+  IL_010C: call         Marshal::PtrToStringUni
+  IL_0111: stloc.s      V_6
+  IL_0113: ldloc.s      V_6
+  IL_0115: call         String::IsNullOrEmpty
+  IL_011A: brfalse.s    IL_012A
+  IL_011C: ldloc.s      V_4
+  IL_011E: ldstr        "Cancel"
+  IL_0123: callvirt     Control::set_Text
+  IL_0128: br.s         IL_0133
+  IL_012A: ldloc.s      V_4
+  IL_012C: ldloc.s      V_6
+  IL_012E: callvirt     Control::set_Text
+  IL_0133: ldloc.3      
+  IL_0134: ldc.i4.1     
+  IL_0135: callvirt     Button::set_DialogResult
+  IL_013A: ldloc.s      V_4
+  IL_013C: ldc.i4.2     
+  IL_013D: callvirt     Button::set_DialogResult
+  IL_0142: ldloc.3      
+  IL_0143: ldc.i4.s     12
+  IL_0145: ldloc.1      
+  IL_0146: callvirt     Control::get_Right
+  IL_014B: ldc.i4       158
+  IL_0150: sub          
+  IL_0151: call         Math::Max
+  IL_0156: ldloc.1      
+  IL_0157: callvirt     Control::get_Bottom
+  IL_015C: ldc.i4.s     36
+  IL_015E: add          
+  IL_015F: ldc.i4.s     75
+  IL_0161: ldc.i4.s     23
+  IL_0163: callvirt     Control::SetBounds
+  IL_0168: ldloc.s      V_4
+  IL_016A: ldc.i4.s     93
+  IL_016C: ldloc.1      
+  IL_016D: callvirt     Control::get_Right
+  IL_0172: ldc.i4.s     77
+  IL_0174: sub          
+  IL_0175: call         Math::Max
+  IL_017A: ldloc.1      
+  IL_017B: callvirt     Control::get_Bottom
+  IL_0180: ldc.i4.s     36
+  IL_0182: add          
+  IL_0183: ldc.i4.s     75
+  IL_0185: ldc.i4.s     23
+  IL_0187: callvirt     Control::SetBounds
+  IL_018C: ldloc.0      
+  IL_018D: ldarg.0      
+  IL_018E: callvirt     Control::set_Text
+  IL_0193: ldloc.0      
+  IL_0194: ldc.i4       178
+  IL_0199: ldloc.1      
+  IL_019A: callvirt     Control::get_Right
+  IL_019F: ldc.i4.s     10
+  IL_01A1: add          
+  IL_01A2: call         Math::Max
+  IL_01A7: ldloc.1      
+  IL_01A8: callvirt     Control::get_Bottom
+  IL_01AD: ldc.i4.s     71
+  IL_01AF: add          
+  IL_01B0: newobj       Size::.ctor
+  IL_01B5: callvirt     Form::set_ClientSize
+  IL_01BA: ldloc.0      
+  IL_01BB: callvirt     Control::get_Controls
+  IL_01C0: ldc.i4.3     
+  IL_01C1: newarr       System.Windows.Forms.Control
+  IL_01C6: stloc.s      V_9
+  IL_01C8: ldloc.s      V_9
+  IL_01CA: ldc.i4.0     
+  IL_01CB: ldloc.2      
+  IL_01CC: stelem.ref   
+  IL_01CD: ldloc.s      V_9
+  IL_01CF: ldc.i4.1     
+  IL_01D0: ldloc.3      
+  IL_01D1: stelem.ref   
+  IL_01D2: ldloc.s      V_9
+  IL_01D4: ldc.i4.2     
+  IL_01D5: ldloc.s      V_4
+  IL_01D7: stelem.ref   
+  IL_01D8: ldloc.s      V_9
+  IL_01DA: callvirt     ControlCollection::AddRange
+  IL_01DF: ldloc.0      
+  IL_01E0: ldc.i4.3     
+  IL_01E1: callvirt     Form::set_FormBorderStyle
+  IL_01E6: ldloc.0      
+  IL_01E7: ldc.i4.1     
+  IL_01E8: callvirt     Form::set_StartPosition
+  IL_01ED: ldloc.0      
+  IL_01EE: call         Assembly::GetExecutingAssembly
+  IL_01F3: callvirt     Assembly::get_Location
+  IL_01F8: call         Icon::ExtractAssociatedIcon
+  IL_01FD: callvirt     Form::set_Icon
+  IL_0202: leave.s      IL_0207
+  IL_0204: pop          
+  IL_0205: leave.s      IL_0207
+  IL_0207: ldloc.0      
+  IL_0208: ldc.i4.0     
+  IL_0209: callvirt     Form::set_MinimizeBox
+  IL_020E: ldloc.0      
+  IL_020F: ldc.i4.0     
+  IL_0210: callvirt     Form::set_MaximizeBox
+  IL_0215: ldloc.0      
+  IL_0216: ldloc.3      
+  IL_0217: callvirt     Form::set_AcceptButton
+  IL_021C: ldloc.0      
+  IL_021D: ldloc.s      V_4
+  IL_021F: callvirt     Form::set_CancelButton
+  IL_0224: ldloc.0      
+  IL_0225: callvirt     Form::ShowDialog
+  IL_022A: stloc.s      V_7
+  IL_022C: ldarg.2      
+  IL_022D: ldloc.2      
+  IL_022E: callvirt     Control::get_Text
+  IL_0233: stind.ref    
+  IL_0234: ldloc.s      V_7
+  IL_0236: ret          
+
+== ModuleNameSpace.Input_Box::Show System.Windows.Forms.DialogResult Show(System.String, System.String, System.String ByRef)
+  IL_0000: ldarg.0      
+  IL_0001: ldarg.1      
+  IL_0002: ldarg.2      
+  IL_0003: ldc.i4.0     
+  IL_0004: call         Input_Box::Show
+  IL_0009: ret          
+### TYPE ModuleNameSpace.Choice_Box
+
+== ModuleNameSpace.Choice_Box::Show Int32 Show(System.Collections.ObjectModel.Collection`1[System.Management.Automation.Host.ChoiceDescription], Int32, System.String, System.String)
+  IL_0000: ldarg.0      
+  IL_0001: brtrue.s     IL_0005
+  IL_0003: ldc.i4.m1    
+  IL_0004: ret          
+  IL_0005: ldarg.0      
+  IL_0006: callvirt     Collection`1::get_Count
+  IL_000B: ldc.i4.1     
+  IL_000C: bge.s        IL_0010
+  IL_000E: ldc.i4.m1    
+  IL_000F: ret          
+  IL_0010: newobj       Form::.ctor
+  IL_0015: stloc.0      
+  IL_0016: ldloc.0      
+  IL_0017: ldc.r4       6
+  IL_001C: ldc.r4       13
+  IL_0021: newobj       SizeF::.ctor
+  IL_0026: callvirt     ContainerControl::set_AutoScaleDimensions
+  IL_002B: ldloc.0      
+  IL_002C: ldc.i4.1     
+  IL_002D: callvirt     ContainerControl::set_AutoScaleMode
+  IL_0032: ldarg.0      
+  IL_0033: callvirt     Collection`1::get_Count
+  IL_0038: newarr       System.Windows.Forms.RadioButton
+  IL_003D: stloc.1      
+  IL_003E: newobj       ToolTip::.ctor
+  IL_0043: stloc.2      
+  IL_0044: newobj       Button::.ctor
+  IL_0049: stloc.3      
+  IL_004A: ldc.i4.s     19
+  IL_004C: stloc.s      V_4
+  IL_004E: ldc.i4.0     
+  IL_004F: stloc.s      V_5
+  IL_0051: ldarg.3      
+  IL_0052: call         String::IsNullOrEmpty
+  IL_0057: brtrue.s     IL_00C7
+  IL_0059: newobj       Label::.ctor
+  IL_005E: stloc.s      V_6
+  IL_0060: ldloc.s      V_6
+  IL_0062: ldarg.3      
+  IL_0063: callvirt     Control::set_Text
+  IL_0068: ldloc.s      V_6
+  IL_006A: ldc.i4.s     9
+  IL_006C: ldc.i4.s     19
+  IL_006E: newobj       Point::.ctor
+  IL_0073: callvirt     Control::set_Location
+  IL_0078: ldloc.s      V_6
+  IL_007A: ldloc.0      
+  IL_007B: call         Screen::FromControl
+  IL_0080: callvirt     Screen::get_Bounds
+  IL_0085: stloc.s      V_12
+  IL_0087: ldloca.s     V_12
+  IL_0089: call         Rectangle::get_Width
+  IL_008E: ldc.i4.5     
+  IL_008F: mul          
+  IL_0090: ldc.i4.8     
+  IL_0091: div          
+  IL_0092: ldc.i4.s     18
+  IL_0094: sub          
+  IL_0095: ldc.i4.0     
+  IL_0096: newobj       Size::.ctor
+  IL_009B: callvirt     Control::set_MaximumSize
+  IL_00A0: ldloc.s      V_6
+  IL_00A2: ldc.i4.1     
+  IL_00A3: callvirt     Control::set_AutoSize
+  IL_00A8: ldloc.0      
+  IL_00A9: callvirt     Control::get_Controls
+  IL_00AE: ldloc.s      V_6
+  IL_00B0: callvirt     ControlCollection::Add
+  IL_00B5: ldloc.s      V_6
+  IL_00B7: callvirt     Control::get_Bottom
+  IL_00BC: stloc.s      V_4
+  IL_00BE: ldloc.s      V_6
+  IL_00C0: callvirt     Control::get_Right
+  IL_00C5: stloc.s      V_5
+  IL_00C7: ldc.i4.0     
+  IL_00C8: stloc.s      V_7
+  IL_00CA: ldloc.0      
+  IL_00CB: call         Screen::FromControl
+  IL_00D0: callvirt     Screen::get_Bounds
+  IL_00D5: stloc.s      V_13
+  IL_00D7: ldloca.s     V_13
+  IL_00D9: call         Rectangle::get_Width
+  IL_00DE: ldc.i4.5     
+  IL_00DF: mul          
+  IL_00E0: ldc.i4.8     
+  IL_00E1: div          
+  IL_00E2: ldc.i4.s     18
+  IL_00E4: sub          
+  IL_00E5: stloc.s      V_8
+  IL_00E7: ldarg.0      
+  IL_00E8: callvirt     Collection`1::GetEnumerator
+  IL_00ED: stloc.s      V_14
+  IL_00EF: br           IL_01E1
+  IL_00F4: ldloc.s      V_14
+  IL_00F6: callvirt     IEnumerator`1::get_Current
+  IL_00FB: stloc.s      V_9
+  IL_00FD: ldloc.1      
+  IL_00FE: ldloc.s      V_7
+  IL_0100: newobj       RadioButton::.ctor
+  IL_0105: stelem.ref   
+  IL_0106: ldloc.1      
+  IL_0107: ldloc.s      V_7
+  IL_0109: ldelem.ref   
+  IL_010A: ldloc.s      V_9
+  IL_010C: callvirt     ChoiceDescription::get_Label
+  IL_0111: callvirt     Control::set_Text
+  IL_0116: ldloc.s      V_7
+  IL_0118: ldarg.1      
+  IL_0119: bne.un.s     IL_0125
+  IL_011B: ldloc.1      
+  IL_011C: ldloc.s      V_7
+  IL_011E: ldelem.ref   
+  IL_011F: ldc.i4.1     
+  IL_0120: callvirt     RadioButton::set_Checked
+  IL_0125: ldloc.1      
+  IL_0126: ldloc.s      V_7
+  IL_0128: ldelem.ref   
+  IL_0129: ldc.i4.s     9
+  IL_012B: ldloc.s      V_4
+  IL_012D: newobj       Point::.ctor
+  IL_0132: callvirt     Control::set_Location
+  IL_0137: ldloc.1      
+  IL_0138: ldloc.s      V_7
+  IL_013A: ldelem.ref   
+  IL_013B: ldc.i4.1     
+  IL_013C: callvirt     Control::set_AutoSize
+  IL_0141: ldloc.0      
+  IL_0142: callvirt     Control::get_Controls
+  IL_0147: ldloc.1      
+  IL_0148: ldloc.s      V_7
+  IL_014A: ldelem.ref   
+  IL_014B: callvirt     ControlCollection::Add
+  IL_0150: ldloc.1      
+  IL_0151: ldloc.s      V_7
+  IL_0153: ldelem.ref   
+  IL_0154: callvirt     Control::get_Width
+  IL_0159: ldloc.s      V_8
+  IL_015B: ble.s        IL_0199
+  IL_015D: ldloc.1      
+  IL_015E: ldloc.s      V_7
+  IL_0160: ldelem.ref   
+  IL_0161: callvirt     Control::get_Height
+  IL_0166: stloc.s      V_10
+  IL_0168: ldloc.1      
+  IL_0169: ldloc.s      V_7
+  IL_016B: ldelem.ref   
+  IL_016C: ldloc.s      V_10
+  IL_016E: ldc.i4.1     
+  IL_016F: ldloc.1      
+  IL_0170: ldloc.s      V_7
+  IL_0172: ldelem.ref   
+  IL_0173: callvirt     Control::get_Width
+  IL_0178: ldc.i4.1     
+  IL_0179: sub          
+  IL_017A: ldloc.s      V_8
+  IL_017C: div          
+  IL_017D: add          
+  IL_017E: mul          
+  IL_017F: callvirt     Control::set_Height
+  IL_0184: ldloc.1      
+  IL_0185: ldloc.s      V_7
+  IL_0187: ldelem.ref   
+  IL_0188: ldloc.s      V_8
+  IL_018A: callvirt     Control::set_Width
+  IL_018F: ldloc.1      
+  IL_0190: ldloc.s      V_7
+  IL_0192: ldelem.ref   
+  IL_0193: ldc.i4.0     
+  IL_0194: callvirt     Control::set_AutoSize
+  IL_0199: ldloc.1      
+  IL_019A: ldloc.s      V_7
+  IL_019C: ldelem.ref   
+  IL_019D: callvirt     Control::get_Bottom
+  IL_01A2: stloc.s      V_4
+  IL_01A4: ldloc.1      
+  IL_01A5: ldloc.s      V_7
+  IL_01A7: ldelem.ref   
+  IL_01A8: callvirt     Control::get_Right
+  IL_01AD: ldloc.s      V_5
+  IL_01AF: ble.s        IL_01BC
+  IL_01B1: ldloc.1      
+  IL_01B2: ldloc.s      V_7
+  IL_01B4: ldelem.ref   
+  IL_01B5: callvirt     Control::get_Right
+  IL_01BA: stloc.s      V_5
+  IL_01BC: ldloc.s      V_9
+  IL_01BE: callvirt     ChoiceDescription::get_HelpMessage
+  IL_01C3: call         String::IsNullOrEmpty
+  IL_01C8: brtrue.s     IL_01DB
+  IL_01CA: ldloc.2      
+  IL_01CB: ldloc.1      
+  IL_01CC: ldloc.s      V_7
+  IL_01CE: ldelem.ref   
+  IL_01CF: ldloc.s      V_9
+  IL_01D1: callvirt     ChoiceDescription::get_HelpMessage
+  IL_01D6: callvirt     ToolTip::SetToolTip
+  IL_01DB: ldloc.s      V_7
+  IL_01DD: ldc.i4.1     
+  IL_01DE: add          
+  IL_01DF: stloc.s      V_7
+  IL_01E1: ldloc.s      V_14
+  IL_01E3: callvirt     IEnumerator::MoveNext
+  IL_01E8: brtrue       IL_00F4
+  IL_01ED: leave.s      IL_01FB
+  IL_01EF: ldloc.s      V_14
+  IL_01F1: brfalse.s    IL_01FA
+  IL_01F3: ldloc.s      V_14
+  IL_01F5: callvirt     IDisposable::Dispose
+  IL_01FA: endfinally   
+  IL_01FB: ldloc.2      
+  IL_01FC: ldc.i4.1     
+  IL_01FD: callvirt     ToolTip::set_ShowAlways
+  IL_0202: ldloc.3      
+  IL_0203: ldstr        "OK"
+  IL_0208: callvirt     Control::set_Text
+  IL_020D: ldloc.3      
+  IL_020E: ldc.i4.1     
+  IL_020F: callvirt     Button::set_DialogResult
+  IL_0214: ldloc.3      
+  IL_0215: ldc.i4.s     12
+  IL_0217: ldloc.s      V_5
+  IL_0219: ldc.i4.s     77
+  IL_021B: sub          
+  IL_021C: call         Math::Max
+  IL_0221: ldloc.s      V_4
+  IL_0223: ldc.i4.s     36
+  IL_0225: add          
+  IL_0226: ldc.i4.s     75
+  IL_0228: ldc.i4.s     23
+  IL_022A: callvirt     Control::SetBounds
+  IL_022F: ldarg.2      
+  IL_0230: call         String::IsNullOrEmpty
+  IL_0235: brfalse.s    IL_0249
+  IL_0237: ldloc.0      
+  IL_0238: call         AppDomain::get_CurrentDomain
+  IL_023D: callvirt     AppDomain::get_FriendlyName
+  IL_0242: callvirt     Control::set_Text
+  IL_0247: br.s         IL_0250
+  IL_0249: ldloc.0      
+  IL_024A: ldarg.2      
+  IL_024B: callvirt     Control::set_Text
+  IL_0250: ldloc.0      
+  IL_0251: ldc.i4       178
+  IL_0256: ldloc.s      V_5
+  IL_0258: ldc.i4.s     10
+  IL_025A: add          
+  IL_025B: call         Math::Max
+  IL_0260: ldloc.s      V_4
+  IL_0262: ldc.i4.s     71
+  IL_0264: add          
+  IL_0265: newobj       Size::.ctor
+  IL_026A: callvirt     Form::set_ClientSize
+  IL_026F: ldloc.0      
+  IL_0270: callvirt     Control::get_Controls
+  IL_0275: ldloc.3      
+  IL_0276: callvirt     ControlCollection::Add
+  IL_027B: ldloc.0      
+  IL_027C: ldc.i4.3     
+  IL_027D: callvirt     Form::set_FormBorderStyle
+  IL_0282: ldloc.0      
+  IL_0283: ldc.i4.1     
+  IL_0284: callvirt     Form::set_StartPosition
+  IL_0289: ldloc.0      
+  IL_028A: call         Assembly::GetExecutingAssembly
+  IL_028F: callvirt     Assembly::get_Location
+  IL_0294: call         Icon::ExtractAssociatedIcon
+  IL_0299: callvirt     Form::set_Icon
+  IL_029E: leave.s      IL_02A3
+  IL_02A0: pop          
+  IL_02A1: leave.s      IL_02A3
+  IL_02A3: ldloc.0      
+  IL_02A4: ldc.i4.0     
+  IL_02A5: callvirt     Form::set_MinimizeBox
+  IL_02AA: ldloc.0      
+  IL_02AB: ldc.i4.0     
+  IL_02AC: callvirt     Form::set_MaximizeBox
+  IL_02B1: ldloc.0      
+  IL_02B2: ldloc.3      
+  IL_02B3: callvirt     Form::set_AcceptButton
+  IL_02B8: ldloc.0      
+  IL_02B9: callvirt     Form::ShowDialog
+  IL_02BE: ldc.i4.1     
+  IL_02BF: bne.un.s     IL_02EB
+  IL_02C1: ldc.i4.m1    
+  IL_02C2: stloc.s      V_11
+  IL_02C4: ldc.i4.0     
+  IL_02C5: stloc.s      V_7
+  IL_02C7: br.s         IL_02DE
+  IL_02C9: ldloc.1      
+  IL_02CA: ldloc.s      V_7
+  IL_02CC: ldelem.ref   
+  IL_02CD: callvirt     RadioButton::get_Checked
+  IL_02D2: brfalse.s    IL_02D8
+  IL_02D4: ldloc.s      V_7
+  IL_02D6: stloc.s      V_11
+  IL_02D8: ldloc.s      V_7
+  IL_02DA: ldc.i4.1     
+  IL_02DB: add          
+  IL_02DC: stloc.s      V_7
+  IL_02DE: ldloc.s      V_7
+  IL_02E0: ldarg.0      
+  IL_02E1: callvirt     Collection`1::get_Count
+  IL_02E6: blt.s        IL_02C9
+  IL_02E8: ldloc.s      V_11
+  IL_02EA: ret          
+  IL_02EB: ldc.i4.m1    
+  IL_02EC: ret          
+### TYPE ModuleNameSpace.ReadKey_Box
+
+== ModuleNameSpace.ReadKey_Box::ToUnicode Int32 ToUnicode(UInt32, UInt32, Byte[], System.Text.StringBuilder, Int32, UInt32)
+   (no body)
+
+== ModuleNameSpace.ReadKey_Box::GetCharFromKeys System.String GetCharFromKeys(System.Windows.Forms.Keys, Boolean, Boolean)
+  IL_0000: ldc.i4.s     64
+  IL_0002: newobj       StringBuilder::.ctor
+  IL_0007: stloc.0      
+  IL_0008: ldc.i4       256
+  IL_000D: newarr       System.Byte
+  IL_0012: stloc.1      
+  IL_0013: ldarg.1      
+  IL_0014: brfalse.s    IL_001F
+  IL_0016: ldloc.1      
+  IL_0017: ldc.i4.s     16
+  IL_0019: ldc.i4       255
+  IL_001E: stelem.i1    
+  IL_001F: ldarg.2      
+  IL_0020: brfalse.s    IL_0034
+  IL_0022: ldloc.1      
+  IL_0023: ldc.i4.s     17
+  IL_0025: ldc.i4       255
+  IL_002A: stelem.i1    
+  IL_002B: ldloc.1      
+  IL_002C: ldc.i4.s     18
+  IL_002E: ldc.i4       255
+  IL_0033: stelem.i1    
+  IL_0034: ldarg.0      
+  IL_0035: ldc.i4.0     
+  IL_0036: ldloc.1      
+  IL_0037: ldloc.0      
+  IL_0038: ldc.i4.s     64
+  IL_003A: ldc.i4.0     
+  IL_003B: call         ReadKey_Box::ToUnicode
+  IL_0040: ldc.i4.1     
+  IL_0041: blt.s        IL_004A
+  IL_0043: ldloc.0      
+  IL_0044: callvirt     Object::ToString
+  IL_0049: ret          
+  IL_004A: ldstr        " "
+  IL_004F: ret          
+
+== ModuleNameSpace.ReadKey_Box::Show System.Management.Automation.Host.KeyInfo Show(System.String, System.String, Boolean)
+  IL_0000: newobj       Keyboard_Form::.ctor
+  IL_0005: stloc.0      
+  IL_0006: newobj       Label::.ctor
+  IL_000B: stloc.1      
+  IL_000C: ldarg.1      
+  IL_000D: call         String::IsNullOrEmpty
+  IL_0012: brfalse.s    IL_0021
+  IL_0014: ldloc.1      
+  IL_0015: ldstr        "Press a key"
+  IL_001A: callvirt     Control::set_Text
+  IL_001F: br.s         IL_0028
+  IL_0021: ldloc.1      
+  IL_0022: ldarg.1      
+  IL_0023: callvirt     Control::set_Text
+  IL_0028: ldloc.1      
+  IL_0029: ldc.i4.s     9
+  IL_002B: ldc.i4.s     19
+  IL_002D: newobj       Point::.ctor
+  IL_0032: callvirt     Control::set_Location
+  IL_0037: ldloc.1      
+  IL_0038: ldloc.0      
+  IL_0039: call         Screen::FromControl
+  IL_003E: callvirt     Screen::get_Bounds
+  IL_0043: stloc.2      
+  IL_0044: ldloca.s     V_2
+  IL_0046: call         Rectangle::get_Width
+  IL_004B: ldc.i4.5     
+  IL_004C: mul          
+  IL_004D: ldc.i4.8     
+  IL_004E: div          
+  IL_004F: ldc.i4.s     18
+  IL_0051: sub          
+  IL_0052: ldc.i4.0     
+  IL_0053: newobj       Size::.ctor
+  IL_0058: callvirt     Control::set_MaximumSize
+  IL_005D: ldloc.1      
+  IL_005E: ldc.i4.1     
+  IL_005F: callvirt     Control::set_AutoSize
+  IL_0064: ldloc.0      
+  IL_0065: callvirt     Control::get_Controls
+  IL_006A: ldloc.1      
+  IL_006B: callvirt     ControlCollection::Add
+  IL_0070: ldloc.0      
+  IL_0071: ldarg.0      
+  IL_0072: callvirt     Control::set_Text
+  IL_0077: ldloc.0      
+  IL_0078: ldc.i4       178
+  IL_007D: ldloc.1      
+  IL_007E: callvirt     Control::get_Right
+  IL_0083: ldc.i4.s     10
+  IL_0085: add          
+  IL_0086: call         Math::Max
+  IL_008B: ldloc.1      
+  IL_008C: callvirt     Control::get_Bottom
+  IL_0091: ldc.i4.s     55
+  IL_0093: add          
+  IL_0094: newobj       Size::.ctor
+  IL_0099: callvirt     Form::set_ClientSize
+  IL_009E: ldloc.0      
+  IL_009F: ldc.i4.3     
+  IL_00A0: callvirt     Form::set_FormBorderStyle
+  IL_00A5: ldloc.0      
+  IL_00A6: ldc.i4.1     
+  IL_00A7: callvirt     Form::set_StartPosition
+  IL_00AC: ldloc.0      
+  IL_00AD: call         Assembly::GetExecutingAssembly
+  IL_00B2: callvirt     Assembly::get_Location
+  IL_00B7: call         Icon::ExtractAssociatedIcon
+  IL_00BC: callvirt     Form::set_Icon
+  IL_00C1: leave.s      IL_00C6
+  IL_00C3: pop          
+  IL_00C4: leave.s      IL_00C6
+  IL_00C6: ldloc.0      
+  IL_00C7: ldc.i4.0     
+  IL_00C8: callvirt     Form::set_MinimizeBox
+  IL_00CD: ldloc.0      
+  IL_00CE: ldc.i4.0     
+  IL_00CF: callvirt     Form::set_MaximizeBox
+  IL_00D4: ldloc.0      
+  IL_00D5: ldarg.2      
+  IL_00D6: stfld        Keyboard_Form::checkKeyDown
+  IL_00DB: ldloc.0      
+  IL_00DC: callvirt     Form::ShowDialog
+  IL_00E1: pop          
+  IL_00E2: ldloc.0      
+  IL_00E3: ldfld        Keyboard_Form::keyinfo
+  IL_00E8: ret          
+### TYPE ModuleNameSpace.ReadKey_Box+Keyboard_Form (nested)
+
+== ModuleNameSpace.ReadKey_Box+Keyboard_Form::Keyboard_Form_KeyDown Void Keyboard_Form_KeyDown(System.Object, System.Windows.Forms.KeyEventArgs)
+  IL_0000: ldarg.0      
+  IL_0001: ldfld        Keyboard_Form::checkKeyDown
+  IL_0006: brfalse      IL_012C
+  IL_000B: ldarg.0      
+  IL_000C: ldflda       Keyboard_Form::keyinfo
+  IL_0011: ldarg.2      
+  IL_0012: callvirt     KeyEventArgs::get_KeyValue
+  IL_0017: call         KeyInfo::set_VirtualKeyCode
+  IL_001C: ldarg.0      
+  IL_001D: ldflda       Keyboard_Form::keyinfo
+  IL_0022: ldarg.2      
+  IL_0023: callvirt     KeyEventArgs::get_KeyCode
+  IL_0028: ldarg.2      
+  IL_0029: callvirt     KeyEventArgs::get_Shift
+  IL_002E: ldarg.2      
+  IL_002F: callvirt     KeyEventArgs::get_Alt
+  IL_0034: ldarg.2      
+  IL_0035: callvirt     KeyEventArgs::get_Control
+  IL_003A: and          
+  IL_003B: call         ReadKey_Box::GetCharFromKeys
+  IL_0040: ldc.i4.0     
+  IL_0041: callvirt     String::get_Chars
+  IL_0046: call         KeyInfo::set_Character
+  IL_004B: ldarg.0      
+  IL_004C: ldflda       Keyboard_Form::keyinfo
+  IL_0051: ldc.i4.0     
+  IL_0052: call         KeyInfo::set_KeyDown
+  IL_0057: ldarg.0      
+  IL_0058: ldflda       Keyboard_Form::keyinfo
+  IL_005D: ldc.i4.0     
+  IL_005E: call         KeyInfo::set_ControlKeyState
+  IL_0063: ldarg.2      
+  IL_0064: callvirt     KeyEventArgs::get_Alt
+  IL_0069: brfalse.s    IL_0077
+  IL_006B: ldarg.0      
+  IL_006C: ldflda       Keyboard_Form::keyinfo
+  IL_0071: ldc.i4.3     
+  IL_0072: call         KeyInfo::set_ControlKeyState
+  IL_0077: ldarg.2      
+  IL_0078: callvirt     KeyEventArgs::get_Control
+  IL_007D: brfalse.s    IL_00C4
+  IL_007F: ldarg.0      
+  IL_0080: ldflda       Keyboard_Form::keyinfo
+  IL_0085: dup          
+  IL_0086: call         KeyInfo::get_ControlKeyState
+  IL_008B: ldc.i4.s     12
+  IL_008D: or           
+  IL_008E: call         KeyInfo::set_ControlKeyState
+  IL_0093: ldarg.2      
+  IL_0094: callvirt     KeyEventArgs::get_Alt
+  IL_0099: brtrue.s     IL_00C4
+  IL_009B: ldarg.2      
+  IL_009C: callvirt     KeyEventArgs::get_KeyValue
+  IL_00A1: ldc.i4.s     64
+  IL_00A3: ble.s        IL_00C4
+  IL_00A5: ldarg.2      
+  IL_00A6: callvirt     KeyEventArgs::get_KeyValue
+  IL_00AB: ldc.i4.s     96
+  IL_00AD: bge.s        IL_00C4
+  IL_00AF: ldarg.0      
+  IL_00B0: ldflda       Keyboard_Form::keyinfo
+  IL_00B5: ldarg.2      
+  IL_00B6: callvirt     KeyEventArgs::get_KeyValue
+  IL_00BB: ldc.i4.s     64
+  IL_00BD: sub          
+  IL_00BE: conv.u2      
+  IL_00BF: call         KeyInfo::set_Character
+  IL_00C4: ldarg.2      
+  IL_00C5: callvirt     KeyEventArgs::get_Shift
+  IL_00CA: brfalse.s    IL_00E0
+  IL_00CC: ldarg.0      
+  IL_00CD: ldflda       Keyboard_Form::keyinfo
+  IL_00D2: dup          
+  IL_00D3: call         KeyInfo::get_ControlKeyState
+  IL_00D8: ldc.i4.s     16
+  IL_00DA: or           
+  IL_00DB: call         KeyInfo::set_ControlKeyState
+  IL_00E0: ldarg.2      
+  IL_00E1: callvirt     KeyEventArgs::get_Modifiers
+  IL_00E6: ldc.i4.s     20
+  IL_00E8: and          
+  IL_00E9: ldc.i4.0     
+  IL_00EA: ble.s        IL_0103
+  IL_00EC: ldarg.0      
+  IL_00ED: ldflda       Keyboard_Form::keyinfo
+  IL_00F2: dup          
+  IL_00F3: call         KeyInfo::get_ControlKeyState
+  IL_00F8: ldc.i4       128
+  IL_00FD: or           
+  IL_00FE: call         KeyInfo::set_ControlKeyState
+  IL_0103: ldarg.2      
+  IL_0104: callvirt     KeyEventArgs::get_Modifiers
+  IL_0109: ldc.i4       144
+  IL_010E: and          
+  IL_010F: ldc.i4.0     
+  IL_0110: ble.s        IL_0126
+  IL_0112: ldarg.0      
+  IL_0113: ldflda       Keyboard_Form::keyinfo
+  IL_0118: dup          
+  IL_0119: call         KeyInfo::get_ControlKeyState
+  IL_011E: ldc.i4.s     32
+  IL_0120: or           
+  IL_0121: call         KeyInfo::set_ControlKeyState
+  IL_0126: ldarg.0      
+  IL_0127: call         Form::Close
+  IL_012C: ret          
+
+== ModuleNameSpace.ReadKey_Box+Keyboard_Form::Keyboard_Form_KeyUp Void Keyboard_Form_KeyUp(System.Object, System.Windows.Forms.KeyEventArgs)
+  IL_0000: ldarg.0      
+  IL_0001: ldfld        Keyboard_Form::checkKeyDown
+  IL_0006: brtrue       IL_012C
+  IL_000B: ldarg.0      
+  IL_000C: ldflda       Keyboard_Form::keyinfo
+  IL_0011: ldarg.2      
+  IL_0012: callvirt     KeyEventArgs::get_KeyValue
+  IL_0017: call         KeyInfo::set_VirtualKeyCode
+  IL_001C: ldarg.0      
+  IL_001D: ldflda       Keyboard_Form::keyinfo
+  IL_0022: ldarg.2      
+  IL_0023: callvirt     KeyEventArgs::get_KeyCode
+  IL_0028: ldarg.2      
+  IL_0029: callvirt     KeyEventArgs::get_Shift
+  IL_002E: ldarg.2      
+  IL_002F: callvirt     KeyEventArgs::get_Alt
+  IL_0034: ldarg.2      
+  IL_0035: callvirt     KeyEventArgs::get_Control
+  IL_003A: and          
+  IL_003B: call         ReadKey_Box::GetCharFromKeys
+  IL_0040: ldc.i4.0     
+  IL_0041: callvirt     String::get_Chars
+  IL_0046: call         KeyInfo::set_Character
+  IL_004B: ldarg.0      
+  IL_004C: ldflda       Keyboard_Form::keyinfo
+  IL_0051: ldc.i4.1     
+  IL_0052: call         KeyInfo::set_KeyDown
+  IL_0057: ldarg.0      
+  IL_0058: ldflda       Keyboard_Form::keyinfo
+  IL_005D: ldc.i4.0     
+  IL_005E: call         KeyInfo::set_ControlKeyState
+  IL_0063: ldarg.2      
+  IL_0064: callvirt     KeyEventArgs::get_Alt
+  IL_0069: brfalse.s    IL_0077
+  IL_006B: ldarg.0      
+  IL_006C: ldflda       Keyboard_Form::keyinfo
+  IL_0071: ldc.i4.3     
+  IL_0072: call         KeyInfo::set_ControlKeyState
+  IL_0077: ldarg.2      
+  IL_0078: callvirt     KeyEventArgs::get_Control
+  IL_007D: brfalse.s    IL_00C4
+  IL_007F: ldarg.0      
+  IL_0080: ldflda       Keyboard_Form::keyinfo
+  IL_0085: dup          
+  IL_0086: call         KeyInfo::get_ControlKeyState
+  IL_008B: ldc.i4.s     12
+  IL_008D: or           
+  IL_008E: call         KeyInfo::set_ControlKeyState
+  IL_0093: ldarg.2      
+  IL_0094: callvirt     KeyEventArgs::get_Alt
+  IL_0099: brtrue.s     IL_00C4
+  IL_009B: ldarg.2      
+  IL_009C: callvirt     KeyEventArgs::get_KeyValue
+  IL_00A1: ldc.i4.s     64
+  IL_00A3: ble.s        IL_00C4
+  IL_00A5: ldarg.2      
+  IL_00A6: callvirt     KeyEventArgs::get_KeyValue
+  IL_00AB: ldc.i4.s     96
+  IL_00AD: bge.s        IL_00C4
+  IL_00AF: ldarg.0      
+  IL_00B0: ldflda       Keyboard_Form::keyinfo
+  IL_00B5: ldarg.2      
+  IL_00B6: callvirt     KeyEventArgs::get_KeyValue
+  IL_00BB: ldc.i4.s     64
+  IL_00BD: sub          
+  IL_00BE: conv.u2      
+  IL_00BF: call         KeyInfo::set_Character
+  IL_00C4: ldarg.2      
+  IL_00C5: callvirt     KeyEventArgs::get_Shift
+  IL_00CA: brfalse.s    IL_00E0
+  IL_00CC: ldarg.0      
+  IL_00CD: ldflda       Keyboard_Form::keyinfo
+  IL_00D2: dup          
+  IL_00D3: call         KeyInfo::get_ControlKeyState
+  IL_00D8: ldc.i4.s     16
+  IL_00DA: or           
+  IL_00DB: call         KeyInfo::set_ControlKeyState
+  IL_00E0: ldarg.2      
+  IL_00E1: callvirt     KeyEventArgs::get_Modifiers
+  IL_00E6: ldc.i4.s     20
+  IL_00E8: and          
+  IL_00E9: ldc.i4.0     
+  IL_00EA: ble.s        IL_0103
+  IL_00EC: ldarg.0      
+  IL_00ED: ldflda       Keyboard_Form::keyinfo
+  IL_00F2: dup          
+  IL_00F3: call         KeyInfo::get_ControlKeyState
+  IL_00F8: ldc.i4       128
+  IL_00FD: or           
+  IL_00FE: call         KeyInfo::set_ControlKeyState
+  IL_0103: ldarg.2      
+  IL_0104: callvirt     KeyEventArgs::get_Modifiers
+  IL_0109: ldc.i4       144
+  IL_010E: and          
+  IL_010F: ldc.i4.0     
+  IL_0110: ble.s        IL_0126
+  IL_0112: ldarg.0      
+  IL_0113: ldflda       Keyboard_Form::keyinfo
+  IL_0118: dup          
+  IL_0119: call         KeyInfo::get_ControlKeyState
+  IL_011E: ldc.i4.s     32
+  IL_0120: or           
+  IL_0121: call         KeyInfo::set_ControlKeyState
+  IL_0126: ldarg.0      
+  IL_0127: call         Form::Close
+  IL_012C: ret          
+### TYPE ModuleNameSpace.ReadKey_Box+Keyboard_Form (nested)
+
+== ModuleNameSpace.ReadKey_Box+Keyboard_Form::Keyboard_Form_KeyDown Void Keyboard_Form_KeyDown(System.Object, System.Windows.Forms.KeyEventArgs)
+  IL_0000: ldarg.0      
+  IL_0001: ldfld        Keyboard_Form::checkKeyDown
+  IL_0006: brfalse      IL_012C
+  IL_000B: ldarg.0      
+  IL_000C: ldflda       Keyboard_Form::keyinfo
+  IL_0011: ldarg.2      
+  IL_0012: callvirt     KeyEventArgs::get_KeyValue
+  IL_0017: call         KeyInfo::set_VirtualKeyCode
+  IL_001C: ldarg.0      
+  IL_001D: ldflda       Keyboard_Form::keyinfo
+  IL_0022: ldarg.2      
+  IL_0023: callvirt     KeyEventArgs::get_KeyCode
+  IL_0028: ldarg.2      
+  IL_0029: callvirt     KeyEventArgs::get_Shift
+  IL_002E: ldarg.2      
+  IL_002F: callvirt     KeyEventArgs::get_Alt
+  IL_0034: ldarg.2      
+  IL_0035: callvirt     KeyEventArgs::get_Control
+  IL_003A: and          
+  IL_003B: call         ReadKey_Box::GetCharFromKeys
+  IL_0040: ldc.i4.0     
+  IL_0041: callvirt     String::get_Chars
+  IL_0046: call         KeyInfo::set_Character
+  IL_004B: ldarg.0      
+  IL_004C: ldflda       Keyboard_Form::keyinfo
+  IL_0051: ldc.i4.0     
+  IL_0052: call         KeyInfo::set_KeyDown
+  IL_0057: ldarg.0      
+  IL_0058: ldflda       Keyboard_Form::keyinfo
+  IL_005D: ldc.i4.0     
+  IL_005E: call         KeyInfo::set_ControlKeyState
+  IL_0063: ldarg.2      
+  IL_0064: callvirt     KeyEventArgs::get_Alt
+  IL_0069: brfalse.s    IL_0077
+  IL_006B: ldarg.0      
+  IL_006C: ldflda       Keyboard_Form::keyinfo
+  IL_0071: ldc.i4.3     
+  IL_0072: call         KeyInfo::set_ControlKeyState
+  IL_0077: ldarg.2      
+  IL_0078: callvirt     KeyEventArgs::get_Control
+  IL_007D: brfalse.s    IL_00C4
+  IL_007F: ldarg.0      
+  IL_0080: ldflda       Keyboard_Form::keyinfo
+  IL_0085: dup          
+  IL_0086: call         KeyInfo::get_ControlKeyState
+  IL_008B: ldc.i4.s     12
+  IL_008D: or           
+  IL_008E: call         KeyInfo::set_ControlKeyState
+  IL_0093: ldarg.2      
+  IL_0094: callvirt     KeyEventArgs::get_Alt
+  IL_0099: brtrue.s     IL_00C4
+  IL_009B: ldarg.2      
+  IL_009C: callvirt     KeyEventArgs::get_KeyValue
+  IL_00A1: ldc.i4.s     64
+  IL_00A3: ble.s        IL_00C4
+  IL_00A5: ldarg.2      
+  IL_00A6: callvirt     KeyEventArgs::get_KeyValue
+  IL_00AB: ldc.i4.s     96
+  IL_00AD: bge.s        IL_00C4
+  IL_00AF: ldarg.0      
+  IL_00B0: ldflda       Keyboard_Form::keyinfo
+  IL_00B5: ldarg.2      
+  IL_00B6: callvirt     KeyEventArgs::get_KeyValue
+  IL_00BB: ldc.i4.s     64
+  IL_00BD: sub          
+  IL_00BE: conv.u2      
+  IL_00BF: call         KeyInfo::set_Character
+  IL_00C4: ldarg.2      
+  IL_00C5: callvirt     KeyEventArgs::get_Shift
+  IL_00CA: brfalse.s    IL_00E0
+  IL_00CC: ldarg.0      
+  IL_00CD: ldflda       Keyboard_Form::keyinfo
+  IL_00D2: dup          
+  IL_00D3: call         KeyInfo::get_ControlKeyState
+  IL_00D8: ldc.i4.s     16
+  IL_00DA: or           
+  IL_00DB: call         KeyInfo::set_ControlKeyState
+  IL_00E0: ldarg.2      
+  IL_00E1: callvirt     KeyEventArgs::get_Modifiers
+  IL_00E6: ldc.i4.s     20
+  IL_00E8: and          
+  IL_00E9: ldc.i4.0     
+  IL_00EA: ble.s        IL_0103
+  IL_00EC: ldarg.0      
+  IL_00ED: ldflda       Keyboard_Form::keyinfo
+  IL_00F2: dup          
+  IL_00F3: call         KeyInfo::get_ControlKeyState
+  IL_00F8: ldc.i4       128
+  IL_00FD: or           
+  IL_00FE: call         KeyInfo::set_ControlKeyState
+  IL_0103: ldarg.2      
+  IL_0104: callvirt     KeyEventArgs::get_Modifiers
+  IL_0109: ldc.i4       144
+  IL_010E: and          
+  IL_010F: ldc.i4.0     
+  IL_0110: ble.s        IL_0126
+  IL_0112: ldarg.0      
+  IL_0113: ldflda       Keyboard_Form::keyinfo
+  IL_0118: dup          
+  IL_0119: call         KeyInfo::get_ControlKeyState
+  IL_011E: ldc.i4.s     32
+  IL_0120: or           
+  IL_0121: call         KeyInfo::set_ControlKeyState
+  IL_0126: ldarg.0      
+  IL_0127: call         Form::Close
+  IL_012C: ret          
+
+== ModuleNameSpace.ReadKey_Box+Keyboard_Form::Keyboard_Form_KeyUp Void Keyboard_Form_KeyUp(System.Object, System.Windows.Forms.KeyEventArgs)
+  IL_0000: ldarg.0      
+  IL_0001: ldfld        Keyboard_Form::checkKeyDown
+  IL_0006: brtrue       IL_012C
+  IL_000B: ldarg.0      
+  IL_000C: ldflda       Keyboard_Form::keyinfo
+  IL_0011: ldarg.2      
+  IL_0012: callvirt     KeyEventArgs::get_KeyValue
+  IL_0017: call         KeyInfo::set_VirtualKeyCode
+  IL_001C: ldarg.0      
+  IL_001D: ldflda       Keyboard_Form::keyinfo
+  IL_0022: ldarg.2      
+  IL_0023: callvirt     KeyEventArgs::get_KeyCode
+  IL_0028: ldarg.2      
+  IL_0029: callvirt     KeyEventArgs::get_Shift
+  IL_002E: ldarg.2      
+  IL_002F: callvirt     KeyEventArgs::get_Alt
+  IL_0034: ldarg.2      
+  IL_0035: callvirt     KeyEventArgs::get_Control
+  IL_003A: and          
+  IL_003B: call         ReadKey_Box::GetCharFromKeys
+  IL_0040: ldc.i4.0     
+  IL_0041: callvirt     String::get_Chars
+  IL_0046: call         KeyInfo::set_Character
+  IL_004B: ldarg.0      
+  IL_004C: ldflda       Keyboard_Form::keyinfo
+  IL_0051: ldc.i4.1     
+  IL_0052: call         KeyInfo::set_KeyDown
+  IL_0057: ldarg.0      
+  IL_0058: ldflda       Keyboard_Form::keyinfo
+  IL_005D: ldc.i4.0     
+  IL_005E: call         KeyInfo::set_ControlKeyState
+  IL_0063: ldarg.2      
+  IL_0064: callvirt     KeyEventArgs::get_Alt
+  IL_0069: brfalse.s    IL_0077
+  IL_006B: ldarg.0      
+  IL_006C: ldflda       Keyboard_Form::keyinfo
+  IL_0071: ldc.i4.3     
+  IL_0072: call         KeyInfo::set_ControlKeyState
+  IL_0077: ldarg.2      
+  IL_0078: callvirt     KeyEventArgs::get_Control
+  IL_007D: brfalse.s    IL_00C4
+  IL_007F: ldarg.0      
+  IL_0080: ldflda       Keyboard_Form::keyinfo
+  IL_0085: dup          
+  IL_0086: call         KeyInfo::get_ControlKeyState
+  IL_008B: ldc.i4.s     12
+  IL_008D: or           
+  IL_008E: call         KeyInfo::set_ControlKeyState
+  IL_0093: ldarg.2      
+  IL_0094: callvirt     KeyEventArgs::get_Alt
+  IL_0099: brtrue.s     IL_00C4
+  IL_009B: ldarg.2      
+  IL_009C: callvirt     KeyEventArgs::get_KeyValue
+  IL_00A1: ldc.i4.s     64
+  IL_00A3: ble.s        IL_00C4
+  IL_00A5: ldarg.2      
+  IL_00A6: callvirt     KeyEventArgs::get_KeyValue
+  IL_00AB: ldc.i4.s     96
+  IL_00AD: bge.s        IL_00C4
+  IL_00AF: ldarg.0      
+  IL_00B0: ldflda       Keyboard_Form::keyinfo
+  IL_00B5: ldarg.2      
+  IL_00B6: callvirt     KeyEventArgs::get_KeyValue
+  IL_00BB: ldc.i4.s     64
+  IL_00BD: sub          
+  IL_00BE: conv.u2      
+  IL_00BF: call         KeyInfo::set_Character
+  IL_00C4: ldarg.2      
+  IL_00C5: callvirt     KeyEventArgs::get_Shift
+  IL_00CA: brfalse.s    IL_00E0
+  IL_00CC: ldarg.0      
+  IL_00CD: ldflda       Keyboard_Form::keyinfo
+  IL_00D2: dup          
+  IL_00D3: call         KeyInfo::get_ControlKeyState
+  IL_00D8: ldc.i4.s     16
+  IL_00DA: or           
+  IL_00DB: call         KeyInfo::set_ControlKeyState
+  IL_00E0: ldarg.2      
+  IL_00E1: callvirt     KeyEventArgs::get_Modifiers
+  IL_00E6: ldc.i4.s     20
+  IL_00E8: and          
+  IL_00E9: ldc.i4.0     
+  IL_00EA: ble.s        IL_0103
+  IL_00EC: ldarg.0      
+  IL_00ED: ldflda       Keyboard_Form::keyinfo
+  IL_00F2: dup          
+  IL_00F3: call         KeyInfo::get_ControlKeyState
+  IL_00F8: ldc.i4       128
+  IL_00FD: or           
+  IL_00FE: call         KeyInfo::set_ControlKeyState
+  IL_0103: ldarg.2      
+  IL_0104: callvirt     KeyEventArgs::get_Modifiers
+  IL_0109: ldc.i4       144
+  IL_010E: and          
+  IL_010F: ldc.i4.0     
+  IL_0110: ble.s        IL_0126
+  IL_0112: ldarg.0      
+  IL_0113: ldflda       Keyboard_Form::keyinfo
+  IL_0118: dup          
+  IL_0119: call         KeyInfo::get_ControlKeyState
+  IL_011E: ldc.i4.s     32
+  IL_0120: or           
+  IL_0121: call         KeyInfo::set_ControlKeyState
+  IL_0126: ldarg.0      
+  IL_0127: call         Form::Close
+  IL_012C: ret          
+### TYPE ModuleNameSpace.Progress_Form
+
+== ModuleNameSpace.Progress_Form::DrawingColor System.Drawing.Color DrawingColor(System.ConsoleColor)
+  IL_0000: ldarg.1      
+  IL_0001: stloc.0      
+  IL_0002: ldloc.0      
+  IL_0003: switch       IL_004D, IL_005F, IL_0075, IL_0080, IL_0096, IL_008B, IL_00A1, IL_00AC, IL_006A, IL_0053, IL_00B7, IL_0059, IL_00C8, IL_00C2, IL_00D4, IL_00CE
+  IL_0048: br           IL_00D4
+  IL_004D: call         Color::get_Black
+  IL_0052: ret          
+  IL_0053: call         Color::get_Blue
+  IL_0058: ret          
+  IL_0059: call         Color::get_Cyan
+  IL_005E: ret          
+  IL_005F: ldstr        "#000080"
+  IL_0064: call         ColorTranslator::FromHtml
+  IL_0069: ret          
+  IL_006A: ldstr        "#808080"
+  IL_006F: call         ColorTranslator::FromHtml
+  IL_0074: ret          
+  IL_0075: ldstr        "#008000"
+  IL_007A: call         ColorTranslator::FromHtml
+  IL_007F: ret          
+  IL_0080: ldstr        "#008080"
+  IL_0085: call         ColorTranslator::FromHtml
+  IL_008A: ret          
+  IL_008B: ldstr        "#800080"
+  IL_0090: call         ColorTranslator::FromHtml
+  IL_0095: ret          
+  IL_0096: ldstr        "#800000"
+  IL_009B: call         ColorTranslator::FromHtml
+  IL_00A0: ret          
+  IL_00A1: ldstr        "#808000"
+  IL_00A6: call         ColorTranslator::FromHtml
+  IL_00AB: ret          
+  IL_00AC: ldstr        "#C0C0C0"
+  IL_00B1: call         ColorTranslator::FromHtml
+  IL_00B6: ret          
+  IL_00B7: ldstr        "#00FF00"
+  IL_00BC: call         ColorTranslator::FromHtml
+  IL_00C1: ret          
+  IL_00C2: call         Color::get_Magenta
+  IL_00C7: ret          
+  IL_00C8: call         Color::get_Red
+  IL_00CD: ret          
+  IL_00CE: call         Color::get_White
+  IL_00D3: ret          
+  IL_00D4: call         Color::get_Yellow
+  IL_00D9: ret          
+
+== ModuleNameSpace.Progress_Form::InitializeComponent Void InitializeComponent()
+  IL_0000: ldarg.0      
+  IL_0001: call         Control::SuspendLayout
+  IL_0006: ldarg.0      
+  IL_0007: ldc.r4       6
+  IL_000C: ldc.r4       13
+  IL_0011: newobj       SizeF::.ctor
+  IL_0016: call         ContainerControl::set_AutoScaleDimensions
+  IL_001B: ldarg.0      
+  IL_001C: ldc.i4.1     
+  IL_001D: call         ContainerControl::set_AutoScaleMode
+  IL_0022: ldarg.0      
+  IL_0023: ldc.i4.1     
+  IL_0024: callvirt     ScrollableControl::set_AutoScroll
+  IL_0029: ldarg.0      
+  IL_002A: ldarg.0      
+  IL_002B: ldfld        Progress_Form::WindowTitle
+  IL_0030: callvirt     Control::set_Text
+  IL_0035: ldarg.0      
+  IL_0036: ldc.i4       147
+  IL_003B: call         Control::set_Height
+  IL_0040: ldarg.0      
+  IL_0041: ldc.i4       800
+  IL_0046: call         Control::set_Width
+  IL_004B: ldarg.0      
+  IL_004C: call         Color::get_White
+  IL_0051: callvirt     Control::set_BackColor
+  IL_0056: ldarg.0      
+  IL_0057: ldc.i4.1     
+  IL_0058: call         Form::set_FormBorderStyle
+  IL_005D: ldarg.0      
+  IL_005E: ldc.i4.0     
+  IL_005F: call         Form::set_MinimizeBox
+  IL_0064: ldarg.0      
+  IL_0065: ldc.i4.0     
+  IL_0066: call         Form::set_MaximizeBox
+  IL_006B: ldarg.0      
+  IL_006C: ldc.i4.0     
+  IL_006D: call         Form::set_ControlBox
+  IL_0072: ldarg.0      
+  IL_0073: ldc.i4.1     
+  IL_0074: call         Form::set_StartPosition
+  IL_0079: ldarg.0      
+  IL_007A: call         Control::ResumeLayout
+  IL_007F: ldarg.0      
+  IL_0080: ldfld        Progress_Form::timer
+  IL_0085: ldarg.0      
+  IL_0086: ldftn        Progress_Form::TimeTick
+  IL_008C: newobj       ElapsedEventHandler::.ctor
+  IL_0091: callvirt     Timer::add_Elapsed
+  IL_0096: ldarg.0      
+  IL_0097: ldfld        Progress_Form::timer
+  IL_009C: ldc.r8       50
+  IL_00A5: callvirt     Timer::set_Interval
+  IL_00AA: ldarg.0      
+  IL_00AB: ldfld        Progress_Form::timer
+  IL_00B0: ldc.i4.1     
+  IL_00B1: callvirt     Timer::set_AutoReset
+  IL_00B6: ldarg.0      
+  IL_00B7: ldfld        Progress_Form::timer
+  IL_00BC: callvirt     Timer::Start
+  IL_00C1: ret          
+
+== ModuleNameSpace.Progress_Form::TimeTick Void TimeTick(System.Object, System.Timers.ElapsedEventArgs)
+  IL_0000: ldarg.0      
+  IL_0001: ldfld        Progress_Form::inTick
+  IL_0006: brfalse.s    IL_0009
+  IL_0008: ret          
+  IL_0009: ldarg.0      
+  IL_000A: ldc.i4.1     
+  IL_000B: stfld        Progress_Form::inTick
+  IL_0010: ldarg.0      
+  IL_0011: ldfld        Progress_Form::barNumber
+  IL_0016: ldc.i4.0     
+  IL_0017: blt.s        IL_0065
+  IL_0019: ldarg.0      
+  IL_001A: ldfld        Progress_Form::barValue
+  IL_001F: ldc.i4.0     
+  IL_0020: blt.s        IL_004A
+  IL_0022: ldarg.0      
+  IL_0023: ldfld        Progress_Form::progressDataList
+  IL_0028: ldarg.0      
+  IL_0029: ldfld        Progress_Form::barNumber
+  IL_002E: callvirt     List`1::get_Item
+  IL_0033: ldfld        Progress_Data::objProgressBar
+  IL_0038: ldarg.0      
+  IL_0039: ldfld        Progress_Form::barValue
+  IL_003E: callvirt     ProgressBar::set_Value
+  IL_0043: ldarg.0      
+  IL_0044: ldc.i4.m1    
+  IL_0045: stfld        Progress_Form::barValue
+  IL_004A: ldarg.0      
+  IL_004B: ldfld        Progress_Form::progressDataList
+  IL_0050: ldarg.0      
+  IL_0051: ldfld        Progress_Form::barNumber
+  IL_0056: callvirt     List`1::get_Item
+  IL_005B: ldfld        Progress_Data::objProgressBar
+  IL_0060: callvirt     Control::Refresh
+  IL_0065: ldarg.0      
+  IL_0066: ldc.i4.0     
+  IL_0067: stfld        Progress_Form::inTick
+  IL_006C: ret          
+
+== ModuleNameSpace.Progress_Form::AddBar Void AddBar(Progress_Data ByRef, Int32)
+  IL_0000: ldarg.1      
+  IL_0001: newobj       Label::.ctor
+  IL_0006: stfld        Progress_Data::lbActivity
+  IL_000B: ldarg.1      
+  IL_000C: ldfld        Progress_Data::lbActivity
+  IL_0011: ldc.i4.5     
+  IL_0012: callvirt     Control::set_Left
+  IL_0017: ldarg.1      
+  IL_0018: ldfld        Progress_Data::lbActivity
+  IL_001D: ldc.i4.s     104
+  IL_001F: ldarg.2      
+  IL_0020: mul          
+  IL_0021: ldc.i4.s     10
+  IL_0023: add          
+  IL_0024: callvirt     Control::set_Top
+  IL_0029: ldarg.1      
+  IL_002A: ldfld        Progress_Data::lbActivity
+  IL_002F: ldc.i4       780
+  IL_0034: callvirt     Control::set_Width
+  IL_0039: ldarg.1      
+  IL_003A: ldfld        Progress_Data::lbActivity
+  IL_003F: ldc.i4.s     16
+  IL_0041: callvirt     Control::set_Height
+  IL_0046: ldarg.1      
+  IL_0047: ldfld        Progress_Data::lbActivity
+  IL_004C: ldarg.1      
+  IL_004D: ldfld        Progress_Data::lbActivity
+  IL_0052: callvirt     Control::get_Font
+  IL_0057: ldc.i4.1     
+  IL_0058: newobj       Font::.ctor
+  IL_005D: callvirt     Control::set_Font
+  IL_0062: ldarg.1      
+  IL_0063: ldfld        Progress_Data::lbActivity
+  IL_0068: ldstr        ""
+  IL_006D: callvirt     Control::set_Text
+  IL_0072: ldarg.0      
+  IL_0073: call         Control::get_Controls
+  IL_0078: ldarg.1      
+  IL_0079: ldfld        Progress_Data::lbActivity
+  IL_007E: callvirt     ControlCollection::Add
+  IL_0083: ldarg.1      
+  IL_0084: newobj       Label::.ctor
+  IL_0089: stfld        Progress_Data::lbStatus
+  IL_008E: ldarg.1      
+  IL_008F: ldfld        Progress_Data::lbStatus
+  IL_0094: ldc.i4.s     25
+  IL_0096: callvirt     Control::set_Left
+  IL_009B: ldarg.1      
+  IL_009C: ldfld        Progress_Data::lbStatus
+  IL_00A1: ldc.i4.s     104
+  IL_00A3: ldarg.2      
+  IL_00A4: mul          
+  IL_00A5: ldc.i4.s     26
+  IL_00A7: add          
+  IL_00A8: callvirt     Control::set_Top
+  IL_00AD: ldarg.1      
+  IL_00AE: ldfld        Progress_Data::lbStatus
+  IL_00B3: ldc.i4       760
+  IL_00B8: callvirt     Control::set_Width
+  IL_00BD: ldarg.1      
+  IL_00BE: ldfld        Progress_Data::lbStatus
+  IL_00C3: ldc.i4.s     16
+  IL_00C5: callvirt     Control::set_Height
+  IL_00CA: ldarg.1      
+  IL_00CB: ldfld        Progress_Data::lbStatus
+  IL_00D0: ldstr        ""
+  IL_00D5: callvirt     Control::set_Text
+  IL_00DA: ldarg.0      
+  IL_00DB: call         Control::get_Controls
+  IL_00E0: ldarg.1      
+  IL_00E1: ldfld        Progress_Data::lbStatus
+  IL_00E6: callvirt     ControlCollection::Add
+  IL_00EB: ldarg.1      
+  IL_00EC: newobj       ProgressBar::.ctor
+  IL_00F1: stfld        Progress_Data::objProgressBar
+  IL_00F6: ldarg.1      
+  IL_00F7: ldfld        Progress_Data::objProgressBar
+  IL_00FC: ldc.i4.0     
+  IL_00FD: callvirt     ProgressBar::set_Value
+  IL_0102: ldarg.1      
+  IL_0103: ldfld        Progress_Data::objProgressBar
+  IL_0108: ldc.i4.0     
+  IL_0109: callvirt     ProgressBar::set_Style
+  IL_010E: ldarg.1      
+  IL_010F: ldfld        Progress_Data::objProgressBar
+  IL_0114: ldarg.0      
+  IL_0115: ldarg.0      
+  IL_0116: ldfld        Progress_Form::ProgressBarColor
+  IL_011B: call         Progress_Form::DrawingColor
+  IL_0120: callvirt     Control::set_ForeColor
+  IL_0125: ldarg.1      
+  IL_0126: ldfld        Progress_Data::Depth
+  IL_012B: ldc.i4.s     15
+  IL_012D: bge.s        IL_0169
+  IL_012F: ldarg.1      
+  IL_0130: ldfld        Progress_Data::objProgressBar
+  IL_0135: ldc.i4       740
+  IL_013A: ldc.i4.s     30
+  IL_013C: ldarg.1      
+  IL_013D: ldfld        Progress_Data::Depth
+  IL_0142: mul          
+  IL_0143: sub          
+  IL_0144: ldc.i4.s     20
+  IL_0146: newobj       Size::.ctor
+  IL_014B: callvirt     Control::set_Size
+  IL_0150: ldarg.1      
+  IL_0151: ldfld        Progress_Data::objProgressBar
+  IL_0156: ldc.i4.s     25
+  IL_0158: ldc.i4.s     30
+  IL_015A: ldarg.1      
+  IL_015B: ldfld        Progress_Data::Depth
+  IL_0160: mul          
+  IL_0161: add          
+  IL_0162: callvirt     Control::set_Left
+  IL_0167: br.s         IL_0190
+  IL_0169: ldarg.1      
+  IL_016A: ldfld        Progress_Data::objProgressBar
+  IL_016F: ldc.i4       290
+  IL_0174: ldc.i4.s     20
+  IL_0176: newobj       Size::.ctor
+  IL_017B: callvirt     Control::set_Size
+  IL_0180: ldarg.1      
+  IL_0181: ldfld        Progress_Data::objProgressBar
+  IL_0186: ldc.i4       475
+  IL_018B: callvirt     Control::set_Left
+  IL_0190: ldarg.1      
+  IL_0191: ldfld        Progress_Data::objProgressBar
+  IL_0196: ldc.i4.s     104
+  IL_0198: ldarg.2      
+  IL_0199: mul          
+  IL_019A: ldc.i4.s     47
+  IL_019C: add          
+  IL_019D: callvirt     Control::set_Top
+  IL_01A2: ldarg.0      
+  IL_01A3: call         Control::get_Controls
+  IL_01A8: ldarg.1      
+  IL_01A9: ldfld        Progress_Data::objProgressBar
+  IL_01AE: callvirt     ControlCollection::Add
+  IL_01B3: ldarg.1      
+  IL_01B4: newobj       Label::.ctor
+  IL_01B9: stfld        Progress_Data::lbRemainingTime
+  IL_01BE: ldarg.1      
+  IL_01BF: ldfld        Progress_Data::lbRemainingTime
+  IL_01C4: ldc.i4.5     
+  IL_01C5: callvirt     Control::set_Left
+  IL_01CA: ldarg.1      
+  IL_01CB: ldfld        Progress_Data::lbRemainingTime
+  IL_01D0: ldc.i4.s     104
+  IL_01D2: ldarg.2      
+  IL_01D3: mul          
+  IL_01D4: ldc.i4.s     72
+  IL_01D6: add          
+  IL_01D7: callvirt     Control::set_Top
+  IL_01DC: ldarg.1      
+  IL_01DD: ldfld        Progress_Data::lbRemainingTime
+  IL_01E2: ldc.i4       780
+  IL_01E7: callvirt     Control::set_Width
+  IL_01EC: ldarg.1      
+  IL_01ED: ldfld        Progress_Data::lbRemainingTime
+  IL_01F2: ldc.i4.s     16
+  IL_01F4: callvirt     Control::set_Height
+  IL_01F9: ldarg.1      
+  IL_01FA: ldfld        Progress_Data::lbRemainingTime
+  IL_01FF: ldstr        ""
+  IL_0204: callvirt     Control::set_Text
+  IL_0209: ldarg.0      
+  IL_020A: call         Control::get_Controls
+  IL_020F: ldarg.1      
+  IL_0210: ldfld        Progress_Data::lbRemainingTime
+  IL_0215: callvirt     ControlCollection::Add
+  IL_021A: ldarg.1      
+  IL_021B: newobj       Label::.ctor
+  IL_0220: stfld        Progress_Data::lbOperation
+  IL_0225: ldarg.1      
+  IL_0226: ldfld        Progress_Data::lbOperation
+  IL_022B: ldc.i4.s     25
+  IL_022D: callvirt     Control::set_Left
+  IL_0232: ldarg.1      
+  IL_0233: ldfld        Progress_Data::lbOperation
+  IL_0238: ldc.i4.s     104
+  IL_023A: ldarg.2      
+  IL_023B: mul          
+  IL_023C: ldc.i4.s     88
+  IL_023E: add          
+  IL_023F: callvirt     Control::set_Top
+  IL_0244: ldarg.1      
+  IL_0245: ldfld        Progress_Data::lbOperation
+  IL_024A: ldc.i4       760
+  IL_024F: callvirt     Control::set_Width
+  IL_0254: ldarg.1      
+  IL_0255: ldfld        Progress_Data::lbOperation
+  IL_025A: ldc.i4.s     16
+  IL_025C: callvirt     Control::set_Height
+  IL_0261: ldarg.1      
+  IL_0262: ldfld        Progress_Data::lbOperation
+  IL_0267: ldstr        ""
+  IL_026C: callvirt     Control::set_Text
+  IL_0271: ldarg.0      
+  IL_0272: call         Control::get_Controls
+  IL_0277: ldarg.1      
+  IL_0278: ldfld        Progress_Data::lbOperation
+  IL_027D: callvirt     ControlCollection::Add
+  IL_0282: ret          
+
+== ModuleNameSpace.Progress_Form::GetCount Int32 GetCount()
+  IL_0000: ldarg.0      
+  IL_0001: ldfld        Progress_Form::progressDataList
+  IL_0006: callvirt     List`1::get_Count
+  IL_000B: ret          
+
+== ModuleNameSpace.Progress_Form::Update Void Update(System.Management.Automation.ProgressRecord)
+  IL_0000: ldarg.1      
+  IL_0001: brtrue.s     IL_0004
+  IL_0003: ret          
+  IL_0004: ldc.i4.m1    
+  IL_0005: stloc.0      
+  IL_0006: ldc.i4.0     
+  IL_0007: stloc.1      
+  IL_0008: br.s         IL_002B
+  IL_000A: ldarg.0      
+  IL_000B: ldfld        Progress_Form::progressDataList
+  IL_0010: ldloc.1      
+  IL_0011: callvirt     List`1::get_Item
+  IL_0016: ldfld        Progress_Data::ActivityId
+  IL_001B: ldarg.1      
+  IL_001C: callvirt     ProgressRecord::get_ActivityId
+  IL_0021: bne.un.s     IL_0027
+  IL_0023: ldloc.1      
+  IL_0024: stloc.0      
+  IL_0025: br.s         IL_0039
+  IL_0027: ldloc.1      
+  IL_0028: ldc.i4.1     
+  IL_0029: add          
+  IL_002A: stloc.1      
+  IL_002B: ldloc.1      
+  IL_002C: ldarg.0      
+  IL_002D: ldfld        Progress_Form::progressDataList
+  IL_0032: callvirt     List`1::get_Count
+  IL_0037: blt.s        IL_000A
+  IL_0039: ldarg.1      
+  IL_003A: callvirt     ProgressRecord::get_RecordType
+  IL_003F: ldc.i4.1     
+  IL_0040: bne.un       IL_0306
+  IL_0045: ldloc.0      
+  IL_0046: ldc.i4.0     
+  IL_0047: blt          IL_0162
+  IL_004C: ldarg.0      
+  IL_004D: ldfld        Progress_Form::barNumber
+  IL_0052: ldloc.0      
+  IL_0053: bne.un.s     IL_005C
+  IL_0055: ldarg.0      
+  IL_0056: ldc.i4.m1    
+  IL_0057: stfld        Progress_Form::barNumber
+  IL_005C: ldarg.0      
+  IL_005D: call         Control::get_Controls
+  IL_0062: ldarg.0      
+  IL_0063: ldfld        Progress_Form::progressDataList
+  IL_0068: ldloc.0      
+  IL_0069: callvirt     List`1::get_Item
+  IL_006E: ldfld        Progress_Data::lbActivity
+  IL_0073: callvirt     ControlCollection::Remove
+  IL_0078: ldarg.0      
+  IL_0079: call         Control::get_Controls
+  IL_007E: ldarg.0      
+  IL_007F: ldfld        Progress_Form::progressDataList
+  IL_0084: ldloc.0      
+  IL_0085: callvirt     List`1::get_Item
+  IL_008A: ldfld        Progress_Data::lbStatus
+  IL_008F: callvirt     ControlCollection::Remove
+  IL_0094: ldarg.0      
+  IL_0095: call         Control::get_Controls
+  IL_009A: ldarg.0      
+  IL_009B: ldfld        Progress_Form::progressDataList
+  IL_00A0: ldloc.0      
+  IL_00A1: callvirt     List`1::get_Item
+  IL_00A6: ldfld        Progress_Data::objProgressBar
+  IL_00AB: callvirt     ControlCollection::Remove
+  IL_00B0: ldarg.0      
+  IL_00B1: call         Control::get_Controls
+  IL_00B6: ldarg.0      
+  IL_00B7: ldfld        Progress_Form::progressDataList
+  IL_00BC: ldloc.0      
+  IL_00BD: callvirt     List`1::get_Item
+  IL_00C2: ldfld        Progress_Data::lbRemainingTime
+  IL_00C7: callvirt     ControlCollection::Remove
+  IL_00CC: ldarg.0      
+  IL_00CD: call         Control::get_Controls
+  IL_00D2: ldarg.0      
+  IL_00D3: ldfld        Progress_Form::progressDataList
+  IL_00D8: ldloc.0      
+  IL_00D9: callvirt     List`1::get_Item
+  IL_00DE: ldfld        Progress_Data::lbOperation
+  IL_00E3: callvirt     ControlCollection::Remove
+  IL_00E8: ldarg.0      
+  IL_00E9: ldfld        Progress_Form::progressDataList
+  IL_00EE: ldloc.0      
+  IL_00EF: callvirt     List`1::get_Item
+  IL_00F4: ldfld        Progress_Data::lbActivity
+  IL_00F9: callvirt     Component::Dispose
+  IL_00FE: ldarg.0      
+  IL_00FF: ldfld        Progress_Form::progressDataList
+  IL_0104: ldloc.0      
+  IL_0105: callvirt     List`1::get_Item
+  IL_010A: ldfld        Progress_Data::lbStatus
+  IL_010F: callvirt     Component::Dispose
+  IL_0114: ldarg.0      
+  IL_0115: ldfld        Progress_Form::progressDataList
+  IL_011A: ldloc.0      
+  IL_011B: callvirt     List`1::get_Item
+  IL_0120: ldfld        Progress_Data::objProgressBar
+  IL_0125: callvirt     Component::Dispose
+  IL_012A: ldarg.0      
+  IL_012B: ldfld        Progress_Form::progressDataList
+  IL_0130: ldloc.0      
+  IL_0131: callvirt     List`1::get_Item
+  IL_0136: ldfld        Progress_Data::lbRemainingTime
+  IL_013B: callvirt     Component::Dispose
+  IL_0140: ldarg.0      
+  IL_0141: ldfld        Progress_Form::progressDataList
+  IL_0146: ldloc.0      
+  IL_0147: callvirt     List`1::get_Item
+  IL_014C: ldfld        Progress_Data::lbOperation
+  IL_0151: callvirt     Component::Dispose
+  IL_0156: ldarg.0      
+  IL_0157: ldfld        Progress_Form::progressDataList
+  IL_015C: ldloc.0      
+  IL_015D: callvirt     List`1::RemoveAt
+  IL_0162: ldarg.0      
+  IL_0163: ldfld        Progress_Form::progressDataList
+  IL_0168: callvirt     List`1::get_Count
+  IL_016D: brtrue.s     IL_018C
+  IL_016F: ldarg.0      
+  IL_0170: ldfld        Progress_Form::timer
+  IL_0175: callvirt     Timer::Stop
+  IL_017A: ldarg.0      
+  IL_017B: ldfld        Progress_Form::timer
+  IL_0180: callvirt     Component::Dispose
+  IL_0185: ldarg.0      
+  IL_0186: call         Form::Close
+  IL_018B: ret          
+  IL_018C: ldloc.0      
+  IL_018D: ldc.i4.0     
+  IL_018E: bge.s        IL_0191
+  IL_0190: ret          
+  IL_0191: ldloc.0      
+  IL_0192: stloc.2      
+  IL_0193: br           IL_022D
+  IL_0198: ldarg.0      
+  IL_0199: ldfld        Progress_Form::progressDataList
+  IL_019E: ldloc.2      
+  IL_019F: callvirt     List`1::get_Item
+  IL_01A4: ldfld        Progress_Data::lbActivity
+  IL_01A9: ldc.i4.s     104
+  IL_01AB: ldloc.2      
+  IL_01AC: mul          
+  IL_01AD: ldc.i4.s     10
+  IL_01AF: add          
+  IL_01B0: callvirt     Control::set_Top
+  IL_01B5: ldarg.0      
+  IL_01B6: ldfld        Progress_Form::progressDataList
+  IL_01BB: ldloc.2      
+  IL_01BC: callvirt     List`1::get_Item
+  IL_01C1: ldfld        Progress_Data::lbStatus
+  IL_01C6: ldc.i4.s     104
+  IL_01C8: ldloc.2      
+  IL_01C9: mul          
+  IL_01CA: ldc.i4.s     26
+  IL_01CC: add          
+  IL_01CD: callvirt     Control::set_Top
+  IL_01D2: ldarg.0      
+  IL_01D3: ldfld        Progress_Form::progressDataList
+  IL_01D8: ldloc.2      
+  IL_01D9: callvirt     List`1::get_Item
+  IL_01DE: ldfld        Progress_Data::objProgressBar
+  IL_01E3: ldc.i4.s     104
+  IL_01E5: ldloc.2      
+  IL_01E6: mul          
+  IL_01E7: ldc.i4.s     47
+  IL_01E9: add          
+  IL_01EA: callvirt     Control::set_Top
+  IL_01EF: ldarg.0      
+  IL_01F0: ldfld        Progress_Form::progressDataList
+  IL_01F5: ldloc.2      
+  IL_01F6: callvirt     List`1::get_Item
+  IL_01FB: ldfld        Progress_Data::lbRemainingTime
+  IL_0200: ldc.i4.s     104
+  IL_0202: ldloc.2      
+  IL_0203: mul          
+  IL_0204: ldc.i4.s     72
+  IL_0206: add          
+  IL_0207: callvirt     Control::set_Top
+  IL_020C: ldarg.0      
+  IL_020D: ldfld        Progress_Form::progressDataList
+  IL_0212: ldloc.2      
+  IL_0213: callvirt     List`1::get_Item
+  IL_0218: ldfld        Progress_Data::lbOperation
+  IL_021D: ldc.i4.s     104
+  IL_021F: ldloc.2      
+  IL_0220: mul          
+  IL_0221: ldc.i4.s     88
+  IL_0223: add          
+  IL_0224: callvirt     Control::set_Top
+  IL_0229: ldloc.2      
+  IL_022A: ldc.i4.1     
+  IL_022B: add          
+  IL_022C: stloc.2      
+  IL_022D: ldloc.2      
+  IL_022E: ldarg.0      
+  IL_022F: ldfld        Progress_Form::progressDataList
+  IL_0234: callvirt     List`1::get_Count
+  IL_0239: blt          IL_0198
+  IL_023E: ldc.i4.s     104
+  IL_0240: ldarg.0      
+  IL_0241: ldfld        Progress_Form::progressDataList
+  IL_0246: callvirt     List`1::get_Count
+  IL_024B: mul          
+  IL_024C: ldc.i4.s     43
+  IL_024E: add          
+  IL_024F: ldarg.0      
+  IL_0250: call         Screen::FromControl
+  IL_0255: callvirt     Screen::get_Bounds
+  IL_025A: stloc.s      V_10
+  IL_025C: ldloca.s     V_10
+  IL_025E: call         Rectangle::get_Height
+  IL_0263: bgt.s        IL_02C2
+  IL_0265: ldarg.0      
+  IL_0266: ldc.i4.s     104
+  IL_0268: ldarg.0      
+  IL_0269: ldfld        Progress_Form::progressDataList
+  IL_026E: callvirt     List`1::get_Count
+  IL_0273: mul          
+  IL_0274: ldc.i4.s     43
+  IL_0276: add          
+  IL_0277: call         Control::set_Height
+  IL_027C: ldarg.0      
+  IL_027D: ldarg.0      
+  IL_027E: call         Screen::FromControl
+  IL_0283: callvirt     Screen::get_Bounds
+  IL_0288: stloc.s      V_11
+  IL_028A: ldloca.s     V_11
+  IL_028C: call         Rectangle::get_Width
+  IL_0291: ldarg.0      
+  IL_0292: call         Control::get_Width
+  IL_0297: sub          
+  IL_0298: ldc.i4.2     
+  IL_0299: div          
+  IL_029A: ldarg.0      
+  IL_029B: call         Screen::FromControl
+  IL_02A0: callvirt     Screen::get_Bounds
+  IL_02A5: stloc.s      V_12
+  IL_02A7: ldloca.s     V_12
+  IL_02A9: call         Rectangle::get_Height
+  IL_02AE: ldarg.0      
+  IL_02AF: call         Control::get_Height
+  IL_02B4: sub          
+  IL_02B5: ldc.i4.2     
+  IL_02B6: div          
+  IL_02B7: newobj       Point::.ctor
+  IL_02BC: call         Form::set_Location
+  IL_02C1: ret          
+  IL_02C2: ldarg.0      
+  IL_02C3: ldarg.0      
+  IL_02C4: call         Screen::FromControl
+  IL_02C9: callvirt     Screen::get_Bounds
+  IL_02CE: stloc.s      V_13
+  IL_02D0: ldloca.s     V_13
+  IL_02D2: call         Rectangle::get_Height
+  IL_02D7: call         Control::set_Height
+  IL_02DC: ldarg.0      
+  IL_02DD: ldarg.0      
+  IL_02DE: call         Screen::FromControl
+  IL_02E3: callvirt     Screen::get_Bounds
+  IL_02E8: stloc.s      V_14
+  IL_02EA: ldloca.s     V_14
+  IL_02EC: call         Rectangle::get_Width
+  IL_02F1: ldarg.0      
+  IL_02F2: call         Control::get_Width
+  IL_02F7: sub          
+  IL_02F8: ldc.i4.2     
+  IL_02F9: div          
+  IL_02FA: ldc.i4.0     
+  IL_02FB: newobj       Point::.ctor
+  IL_0300: call         Form::set_Location
+  IL_0305: ret          
+  IL_0306: ldloc.0      
+  IL_0307: ldc.i4.0     
+  IL_0308: bge          IL_05EE
+  IL_030D: ldloca.s     V_3
+  IL_030F: initobj      ModuleNameSpace.Progress_Form+Progress_Data
+  IL_0315: ldloca.s     V_3
+  IL_0317: ldarg.1      
+  IL_0318: callvirt     ProgressRecord::get_ActivityId
+  IL_031D: stfld        Progress_Data::ActivityId
+  IL_0322: ldloca.s     V_3
+  IL_0324: ldarg.1      
+  IL_0325: callvirt     ProgressRecord::get_ParentActivityId
+  IL_032A: stfld        Progress_Data::ParentActivityId
+  IL_032F: ldloca.s     V_3
+  IL_0331: ldc.i4.0     
+  IL_0332: stfld        Progress_Data::Depth
+  IL_0337: ldc.i4.m1    
+  IL_0338: stloc.s      V_4
+  IL_033A: ldc.i4.m1    
+  IL_033B: stloc.s      V_5
+  IL_033D: ldloca.s     V_3
+  IL_033F: ldfld        Progress_Data::ParentActivityId
+  IL_0344: ldc.i4.0     
+  IL_0345: blt.s        IL_0382
+  IL_0347: ldc.i4.0     
+  IL_0348: stloc.s      V_6
+  IL_034A: br.s         IL_0373
+  IL_034C: ldarg.0      
+  IL_034D: ldfld        Progress_Form::progressDataList
+  IL_0352: ldloc.s      V_6
+  IL_0354: callvirt     List`1::get_Item
+  IL_0359: ldfld        Progress_Data::ActivityId
+  IL_035E: ldloca.s     V_3
+  IL_0360: ldfld        Progress_Data::ParentActivityId
+  IL_0365: bne.un.s     IL_036D
+  IL_0367: ldloc.s      V_6
+  IL_0369: stloc.s      V_5
+  IL_036B: br.s         IL_0382
+  IL_036D: ldloc.s      V_6
+  IL_036F: ldc.i4.1     
+  IL_0370: add          
+  IL_0371: stloc.s      V_6
+  IL_0373: ldloc.s      V_6
+  IL_0375: ldarg.0      
+  IL_0376: ldfld        Progress_Form::progressDataList
+  IL_037B: callvirt     List`1::get_Count
+  IL_0380: blt.s        IL_034C
+  IL_0382: ldloc.s      V_5
+  IL_0384: ldc.i4.0     
+  IL_0385: blt          IL_0419
+  IL_038A: ldloca.s     V_3
+  IL_038C: ldarg.0      
+  IL_038D: ldfld        Progress_Form::progressDataList
+  IL_0392: ldloc.s      V_5
+  IL_0394: callvirt     List`1::get_Item
+  IL_0399: ldfld        Progress_Data::Depth
+  IL_039E: ldc.i4.1     
+  IL_039F: add          
+  IL_03A0: stfld        Progress_Data::Depth
+  IL_03A5: ldloc.s      V_5
+  IL_03A7: ldc.i4.1     
+  IL_03A8: add          
+  IL_03A9: stloc.s      V_7
+  IL_03AB: br.s         IL_040A
+  IL_03AD: ldarg.0      
+  IL_03AE: ldfld        Progress_Form::progressDataList
+  IL_03B3: ldloc.s      V_7
+  IL_03B5: callvirt     List`1::get_Item
+  IL_03BA: ldfld        Progress_Data::Depth
+  IL_03BF: ldloca.s     V_3
+  IL_03C1: ldfld        Progress_Data::Depth
+  IL_03C6: blt.s        IL_03FE
+  IL_03C8: ldarg.0      
+  IL_03C9: ldfld        Progress_Form::progressDataList
+  IL_03CE: ldloc.s      V_7
+  IL_03D0: callvirt     List`1::get_Item
+  IL_03D5: ldfld        Progress_Data::Depth
+  IL_03DA: ldloca.s     V_3
+  IL_03DC: ldfld        Progress_Data::Depth
+  IL_03E1: bne.un.s     IL_0404
+  IL_03E3: ldarg.0      
+  IL_03E4: ldfld        Progress_Form::progressDataList
+  IL_03E9: ldloc.s      V_7
+  IL_03EB: callvirt     List`1::get_Item
+  IL_03F0: ldfld        Progress_Data::ParentActivityId
+  IL_03F5: ldloca.s     V_3
+  IL_03F7: ldfld        Progress_Data::ParentActivityId
+  IL_03FC: beq.s        IL_0404
+  IL_03FE: ldloc.s      V_7
+  IL_0400: stloc.s      V_4
+  IL_0402: br.s         IL_0419
+  IL_0404: ldloc.s      V_7
+  IL_0406: ldc.i4.1     
+  IL_0407: add          
+  IL_0408: stloc.s      V_7
+  IL_040A: ldloc.s      V_7
+  IL_040C: ldarg.0      
+  IL_040D: ldfld        Progress_Form::progressDataList
+  IL_0412: callvirt     List`1::get_Count
+  IL_0417: blt.s        IL_03AD
+  IL_0419: ldloc.s      V_4
+  IL_041B: ldc.i4.m1    
+  IL_041C: bne.un.s     IL_044E
+  IL_041E: ldarg.0      
+  IL_041F: ldloca.s     V_3
+  IL_0421: ldarg.0      
+  IL_0422: ldfld        Progress_Form::progressDataList
+  IL_0427: callvirt     List`1::get_Count
+  IL_042C: call         Progress_Form::AddBar
+  IL_0431: ldarg.0      
+  IL_0432: ldfld        Progress_Form::progressDataList
+  IL_0437: callvirt     List`1::get_Count
+  IL_043C: stloc.0      
+  IL_043D: ldarg.0      
+  IL_043E: ldfld        Progress_Form::progressDataList
+  IL_0443: ldloc.3      
+  IL_0444: callvirt     List`1::Add
+  IL_0449: br           IL_0526
+  IL_044E: ldarg.0      
+  IL_044F: ldloca.s     V_3
+  IL_0451: ldloc.s      V_4
+  IL_0453: call         Progress_Form::AddBar
+  IL_0458: ldloc.s      V_4
+  IL_045A: stloc.0      
+  IL_045B: ldarg.0      
+  IL_045C: ldfld        Progress_Form::progressDataList
+  IL_0461: ldloc.s      V_4
+  IL_0463: ldloc.3      
+  IL_0464: callvirt     List`1::Insert
+  IL_0469: ldloc.0      
+  IL_046A: ldc.i4.1     
+  IL_046B: add          
+  IL_046C: stloc.s      V_8
+  IL_046E: br           IL_0514
+  IL_0473: ldarg.0      
+  IL_0474: ldfld        Progress_Form::progressDataList
+  IL_0479: ldloc.s      V_8
+  IL_047B: callvirt     List`1::get_Item
+  IL_0480: ldfld        Progress_Data::lbActivity
+  IL_0485: ldc.i4.s     104
+  IL_0487: ldloc.s      V_8
+  IL_0489: mul          
+  IL_048A: ldc.i4.s     10
+  IL_048C: add          
+  IL_048D: callvirt     Control::set_Top
+  IL_0492: ldarg.0      
+  IL_0493: ldfld        Progress_Form::progressDataList
+  IL_0498: ldloc.s      V_8
+  IL_049A: callvirt     List`1::get_Item
+  IL_049F: ldfld        Progress_Data::lbStatus
+  IL_04A4: ldc.i4.s     104
+  IL_04A6: ldloc.s      V_8
+  IL_04A8: mul          
+  IL_04A9: ldc.i4.s     26
+  IL_04AB: add          
+  IL_04AC: callvirt     Control::set_Top
+  IL_04B1: ldarg.0      
+  IL_04B2: ldfld        Progress_Form::progressDataList
+  IL_04B7: ldloc.s      V_8
+  IL_04B9: callvirt     List`1::get_Item
+  IL_04BE: ldfld        Progress_Data::objProgressBar
+  IL_04C3: ldc.i4.s     104
+  IL_04C5: ldloc.s      V_8
+  IL_04C7: mul          
+  IL_04C8: ldc.i4.s     47
+  IL_04CA: add          
+  IL_04CB: callvirt     Control::set_Top
+  IL_04D0: ldarg.0      
+  IL_04D1: ldfld        Progress_Form::progressDataList
+  IL_04D6: ldloc.s      V_8
+  IL_04D8: callvirt     List`1::get_Item
+  IL_04DD: ldfld        Progress_Data::lbRemainingTime
+  IL_04E2: ldc.i4.s     104
+  IL_04E4: ldloc.s      V_8
+  IL_04E6: mul          
+  IL_04E7: ldc.i4.s     72
+  IL_04E9: add          
+  IL_04EA: callvirt     Control::set_Top
+  IL_04EF: ldarg.0      
+  IL_04F0: ldfld        Progress_Form::progressDataList
+  IL_04F5: ldloc.s      V_8
+  IL_04F7: callvirt     List`1::get_Item
+  IL_04FC: ldfld        Progress_Data::lbOperation
+  IL_0501: ldc.i4.s     104
+  IL_0503: ldloc.s      V_8
+  IL_0505: mul          
+  IL_0506: ldc.i4.s     88
+  IL_0508: add          
+  IL_0509: callvirt     Control::set_Top
+  IL_050E: ldloc.s      V_8
+  IL_0510: ldc.i4.1     
+  IL_0511: add          
+  IL_0512: stloc.s      V_8
+  IL_0514: ldloc.s      V_8
+  IL_0516: ldarg.0      
+  IL_0517: ldfld        Progress_Form::progressDataList
+  IL_051C: callvirt     List`1::get_Count
+  IL_0521: blt          IL_0473
+  IL_0526: ldc.i4.s     104
+  IL_0528: ldarg.0      
+  IL_0529: ldfld        Progress_Form::progressDataList
+  IL_052E: callvirt     List`1::get_Count
+  IL_0533: mul          
+  IL_0534: ldc.i4.s     43
+  IL_0536: add          
+  IL_0537: ldarg.0      
+  IL_0538: call         Screen::FromControl
+  IL_053D: callvirt     Screen::get_Bounds
+  IL_0542: stloc.s      V_15
+  IL_0544: ldloca.s     V_15
+  IL_0546: call         Rectangle::get_Height
+  IL_054B: bgt.s        IL_05AB
+  IL_054D: ldarg.0      
+  IL_054E: ldc.i4.s     104
+  IL_0550: ldarg.0      
+  IL_0551: ldfld        Progress_Form::progressDataList
+  IL_0556: callvirt     List`1::get_Count
+  IL_055B: mul          
+  IL_055C: ldc.i4.s     43
+  IL_055E: add          
+  IL_055F: call         Control::set_Height
+  IL_0564: ldarg.0      
+  IL_0565: ldarg.0      
+  IL_0566: call         Screen::FromControl
+  IL_056B: callvirt     Screen::get_Bounds
+  IL_0570: stloc.s      V_16
+  IL_0572: ldloca.s     V_16
+  IL_0574: call         Rectangle::get_Width
+  IL_0579: ldarg.0      
+  IL_057A: call         Control::get_Width
+  IL_057F: sub          
+  IL_0580: ldc.i4.2     
+  IL_0581: div          
+  IL_0582: ldarg.0      
+  IL_0583: call         Screen::FromControl
+  IL_0588: callvirt     Screen::get_Bounds
+  IL_058D: stloc.s      V_17
+  IL_058F: ldloca.s     V_17
+  IL_0591: call         Rectangle::get_Height
+  IL_0596: ldarg.0      
+  IL_0597: call         Control::get_Height
+  IL_059C: sub          
+  IL_059D: ldc.i4.2     
+  IL_059E: div          
+  IL_059F: newobj       Point::.ctor
+  IL_05A4: call         Form::set_Location
+  IL_05A9: br.s         IL_05EE
+  IL_05AB: ldarg.0      
+  IL_05AC: ldarg.0      
+  IL_05AD: call         Screen::FromControl
+  IL_05B2: callvirt     Screen::get_Bounds
+  IL_05B7: stloc.s      V_18
+  IL_05B9: ldloca.s     V_18
+  IL_05BB: call         Rectangle::get_Height
+  IL_05C0: call         Control::set_Height
+  IL_05C5: ldarg.0      
+  IL_05C6: ldarg.0      
+  IL_05C7: call         Screen::FromControl
+  IL_05CC: callvirt     Screen::get_Bounds
+  IL_05D1: stloc.s      V_19
+  IL_05D3: ldloca.s     V_19
+  IL_05D5: call         Rectangle::get_Width
+  IL_05DA: ldarg.0      
+  IL_05DB: call         Control::get_Width
+  IL_05E0: sub          
+  IL_05E1: ldc.i4.2     
+  IL_05E2: div          
+  IL_05E3: ldc.i4.0     
+  IL_05E4: newobj       Point::.ctor
+  IL_05E9: call         Form::set_Location
+  IL_05EE: ldarg.1      
+  IL_05EF: callvirt     ProgressRecord::get_Activity
+  IL_05F4: call         String::IsNullOrEmpty
+  IL_05F9: brtrue.s     IL_0619
+  IL_05FB: ldarg.0      
+  IL_05FC: ldfld        Progress_Form::progressDataList
+  IL_0601: ldloc.0      
+  IL_0602: callvirt     List`1::get_Item
+  IL_0607: ldfld        Progress_Data::lbActivity
+  IL_060C: ldarg.1      
+  IL_060D: callvirt     ProgressRecord::get_Activity
+  IL_0612: callvirt     Control::set_Text
+  IL_0617: br.s         IL_0634
+  IL_0619: ldarg.0      
+  IL_061A: ldfld        Progress_Form::progressDataList
+  IL_061F: ldloc.0      
+  IL_0620: callvirt     List`1::get_Item
+  IL_0625: ldfld        Progress_Data::lbActivity
+  IL_062A: ldstr        ""
+  IL_062F: callvirt     Control::set_Text
+  IL_0634: ldarg.1      
+  IL_0635: callvirt     ProgressRecord::get_StatusDescription
+  IL_063A: call         String::IsNullOrEmpty
+  IL_063F: brtrue.s     IL_065F
+  IL_0641: ldarg.0      
+  IL_0642: ldfld        Progress_Form::progressDataList
+  IL_0647: ldloc.0      
+  IL_0648: callvirt     List`1::get_Item
+  IL_064D: ldfld        Progress_Data::lbStatus
+  IL_0652: ldarg.1      
+  IL_0653: callvirt     ProgressRecord::get_StatusDescription
+  IL_0658: callvirt     Control::set_Text
+  IL_065D: br.s         IL_067A
+  IL_065F: ldarg.0      
+  IL_0660: ldfld        Progress_Form::progressDataList
+  IL_0665: ldloc.0      
+  IL_0666: callvirt     List`1::get_Item
+  IL_066B: ldfld        Progress_Data::lbStatus
+  IL_0670: ldstr        ""
+  IL_0675: callvirt     Control::set_Text
+  IL_067A: ldarg.1      
+  IL_067B: callvirt     ProgressRecord::get_PercentComplete
+  IL_0680: ldc.i4.0     
+  IL_0681: blt.s        IL_06FB
+  IL_0683: ldarg.1      
+  IL_0684: callvirt     ProgressRecord::get_PercentComplete
+  IL_0689: ldc.i4.s     100
+  IL_068B: bgt.s        IL_06FB
+  IL_068D: ldarg.1      
+  IL_068E: callvirt     ProgressRecord::get_PercentComplete
+  IL_0693: ldc.i4.s     100
+  IL_0695: bge.s        IL_06B7
+  IL_0697: ldarg.0      
+  IL_0698: ldfld        Progress_Form::progressDataList
+  IL_069D: ldloc.0      
+  IL_069E: callvirt     List`1::get_Item
+  IL_06A3: ldfld        Progress_Data::objProgressBar
+  IL_06A8: ldarg.1      
+  IL_06A9: callvirt     ProgressRecord::get_PercentComplete
+  IL_06AE: ldc.i4.1     
+  IL_06AF: add          
+  IL_06B0: callvirt     ProgressBar::set_Value
+  IL_06B5: br.s         IL_06CF
+  IL_06B7: ldarg.0      
+  IL_06B8: ldfld        Progress_Form::progressDataList
+  IL_06BD: ldloc.0      
+  IL_06BE: callvirt     List`1::get_Item
+  IL_06C3: ldfld        Progress_Data::objProgressBar
+  IL_06C8: ldc.i4.s     99
+  IL_06CA: callvirt     ProgressBar::set_Value
+  IL_06CF: ldarg.0      
+  IL_06D0: ldfld        Progress_Form::progressDataList
+  IL_06D5: ldloc.0      
+  IL_06D6: callvirt     List`1::get_Item
+  IL_06DB: ldfld        Progress_Data::objProgressBar
+  IL_06E0: ldc.i4.1     
+  IL_06E1: callvirt     Control::set_Visible
+  IL_06E6: ldarg.0      
+  IL_06E7: ldloc.0      
+  IL_06E8: stfld        Progress_Form::barNumber
+  IL_06ED: ldarg.0      
+  IL_06EE: ldarg.1      
+  IL_06EF: callvirt     ProgressRecord::get_PercentComplete
+  IL_06F4: stfld        Progress_Form::barValue
+  IL_06F9: br.s         IL_076A
+  IL_06FB: ldarg.1      
+  IL_06FC: callvirt     ProgressRecord::get_PercentComplete
+  IL_0701: ldc.i4.s     100
+  IL_0703: ble.s        IL_0743
+  IL_0705: ldarg.0      
+  IL_0706: ldfld        Progress_Form::progressDataList
+  IL_070B: ldloc.0      
+  IL_070C: callvirt     List`1::get_Item
+  IL_0711: ldfld        Progress_Data::objProgressBar
+  IL_0716: ldc.i4.0     
+  IL_0717: callvirt     ProgressBar::set_Value
+  IL_071C: ldarg.0      
+  IL_071D: ldfld        Progress_Form::progressDataList
+  IL_0722: ldloc.0      
+  IL_0723: callvirt     List`1::get_Item
+  IL_0728: ldfld        Progress_Data::objProgressBar
+  IL_072D: ldc.i4.1     
+  IL_072E: callvirt     Control::set_Visible
+  IL_0733: ldarg.0      
+  IL_0734: ldloc.0      
+  IL_0735: stfld        Progress_Form::barNumber
+  IL_073A: ldarg.0      
+  IL_073B: ldc.i4.0     
+  IL_073C: stfld        Progress_Form::barValue
+  IL_0741: br.s         IL_076A
+  IL_0743: ldarg.0      
+  IL_0744: ldfld        Progress_Form::progressDataList
+  IL_0749: ldloc.0      
+  IL_074A: callvirt     List`1::get_Item
+  IL_074F: ldfld        Progress_Data::objProgressBar
+  IL_0754: ldc.i4.0     
+  IL_0755: callvirt     Control::set_Visible
+  IL_075A: ldarg.0      
+  IL_075B: ldfld        Progress_Form::barNumber
+  IL_0760: ldloc.0      
+  IL_0761: bne.un.s     IL_076A
+  IL_0763: ldarg.0      
+  IL_0764: ldc.i4.m1    
+  IL_0765: stfld        Progress_Form::barNumber
+  IL_076A: ldarg.1      
+  IL_076B: callvirt     ProgressRecord::get_SecondsRemaining
+  IL_0770: ldc.i4.0     
+  IL_0771: blt.s        IL_07D3
+  IL_0773: ldloca.s     V_9
+  IL_0775: ldc.i4.0     
+  IL_0776: ldc.i4.0     
+  IL_0777: ldarg.1      
+  IL_0778: callvirt     ProgressRecord::get_SecondsRemaining
+  IL_077D: call         TimeSpan::.ctor
+  IL_0782: ldarg.0      
+  IL_0783: ldfld        Progress_Form::progressDataList
+  IL_0788: ldloc.0      
+  IL_0789: callvirt     List`1::get_Item
+  IL_078E: ldfld        Progress_Data::lbRemainingTime
+  IL_0793: ldstr        "Remaining time: "
+  IL_0798: ldstr        "{0:00}:{1:00}:{2:00}"
+  IL_079D: ldloca.s     V_9
+  IL_079F: call         TimeSpan::get_TotalHours
+  IL_07A4: conv.i4      
+  IL_07A5: box          System.Int32
+  IL_07AA: ldloca.s     V_9
+  IL_07AC: call         TimeSpan::get_Minutes
+  IL_07B1: box          System.Int32
+  IL_07B6: ldloca.s     V_9
+  IL_07B8: call         TimeSpan::get_Seconds
+  IL_07BD: box          System.Int32
+  IL_07C2: call         String::Format
+  IL_07C7: call         String::Concat
+  IL_07CC: callvirt     Control::set_Text
+  IL_07D1: br.s         IL_07EE
+  IL_07D3: ldarg.0      
+  IL_07D4: ldfld        Progress_Form::progressDataList
+  IL_07D9: ldloc.0      
+  IL_07DA: callvirt     List`1::get_Item
+  IL_07DF: ldfld        Progress_Data::lbRemainingTime
+  IL_07E4: ldstr        ""
+  IL_07E9: callvirt     Control::set_Text
+  IL_07EE: ldarg.1      
+  IL_07EF: callvirt     ProgressRecord::get_CurrentOperation
+  IL_07F4: call         String::IsNullOrEmpty
+  IL_07F9: brtrue.s     IL_0819
+  IL_07FB: ldarg.0      
+  IL_07FC: ldfld        Progress_Form::progressDataList
+  IL_0801: ldloc.0      
+  IL_0802: callvirt     List`1::get_Item
+  IL_0807: ldfld        Progress_Data::lbOperation
+  IL_080C: ldarg.1      
+  IL_080D: callvirt     ProgressRecord::get_CurrentOperation
+  IL_0812: callvirt     Control::set_Text
+  IL_0817: br.s         IL_0834
+  IL_0819: ldarg.0      
+  IL_081A: ldfld        Progress_Form::progressDataList
+  IL_081F: ldloc.0      
+  IL_0820: callvirt     List`1::get_Item
+  IL_0825: ldfld        Progress_Data::lbOperation
+  IL_082A: ldstr        ""
+  IL_082F: callvirt     Control::set_Text
+  IL_0834: call         Application::DoEvents
+  IL_0839: ret          
+### TYPE ModuleNameSpace.Progress_Form+Progress_Data (nested)
+### TYPE ModuleNameSpace.Progress_Form+Progress_Data (nested)
+### TYPE ModuleNameSpace.MainModuleUI
+
+== ModuleNameSpace.MainModuleUI::Prompt System.Collections.Generic.Dictionary`2[System.String,System.Management.Automation.PSObject] Prompt(System.String, System.String, System.Collections.ObjectModel.Collection`1[System.Management.Automation.Host.FieldDescription])
+  IL_0000: ldarg.1      
+  IL_0001: call         String::IsNullOrEmpty
+  IL_0006: brfalse.s    IL_0010
+  IL_0008: ldarg.2      
+  IL_0009: call         String::IsNullOrEmpty
+  IL_000E: brtrue.s     IL_003D
+  IL_0010: call         AppDomain::get_CurrentDomain
+  IL_0015: callvirt     AppDomain::get_FriendlyName
+  IL_001A: stloc.0      
+  IL_001B: ldstr        ""
+  IL_0020: stloc.1      
+  IL_0021: ldarg.1      
+  IL_0022: call         String::IsNullOrEmpty
+  IL_0027: brtrue.s     IL_002B
+  IL_0029: ldarg.1      
+  IL_002A: stloc.0      
+  IL_002B: ldarg.2      
+  IL_002C: call         String::IsNullOrEmpty
+  IL_0031: brtrue.s     IL_0035
+  IL_0033: ldarg.2      
+  IL_0034: stloc.1      
+  IL_0035: ldloc.1      
+  IL_0036: ldloc.0      
+  IL_0037: call         MessageBox::Show
+  IL_003C: pop          
+  IL_003D: ldarg.0      
+  IL_003E: ldstr        ""
+  IL_0043: stfld        MainModuleUI::ib_message
+  IL_0048: newobj       Dictionary`2::.ctor
+  IL_004D: stloc.2      
+  IL_004E: ldarg.3      
+  IL_004F: callvirt     Collection`1::GetEnumerator
+  IL_0054: stloc.s      V_19
+  IL_0056: br           IL_0307
+  IL_005B: ldloc.s      V_19
+  IL_005D: callvirt     IEnumerator`1::get_Current
+  IL_0062: stloc.3      
+  IL_0063: ldnull       
+  IL_0064: stloc.s      V_4
+  IL_0066: ldloc.3      
+  IL_0067: callvirt     FieldDescription::get_ParameterAssemblyFullName
+  IL_006C: call         String::IsNullOrEmpty
+  IL_0071: brfalse.s    IL_0081
+  IL_0073: ldtoken      System.String
+  IL_0078: call         Type::GetTypeFromHandle
+  IL_007D: stloc.s      V_4
+  IL_007F: br.s         IL_008E
+  IL_0081: ldloc.3      
+  IL_0082: callvirt     FieldDescription::get_ParameterAssemblyFullName
+  IL_0087: call         Type::GetType
+  IL_008C: stloc.s      V_4
+  IL_008E: ldloc.s      V_4
+  IL_0090: callvirt     Type::get_IsArray
+  IL_0095: brfalse      IL_01B6
+  IL_009A: ldloc.s      V_4
+  IL_009C: callvirt     Type::GetElementType
+  IL_00A1: stloc.s      V_5
+  IL_00A3: ldstr        "System.Collections.Generic.List"
+  IL_00A8: ldc.i4.s     96
+  IL_00AA: stloc.s      V_20
+  IL_00AC: ldloca.s     V_20
+  IL_00AE: call         Char::ToString
+  IL_00B3: ldstr        "1"
+  IL_00B8: call         String::Concat
+  IL_00BD: call         Type::GetType
+  IL_00C2: stloc.s      V_6
+  IL_00C4: ldloc.s      V_6
+  IL_00C6: ldc.i4.1     
+  IL_00C7: newarr       System.Type
+  IL_00CC: stloc.s      V_21
+  IL_00CE: ldloc.s      V_21
+  IL_00D0: ldc.i4.0     
+  IL_00D1: ldloc.s      V_5
+  IL_00D3: stelem.ref   
+  IL_00D4: ldloc.s      V_21
+  IL_00D6: callvirt     Type::MakeGenericType
+  IL_00DB: stloc.s      V_6
+  IL_00DD: ldloc.s      V_6
+  IL_00DF: ldc.i4       532
+  IL_00E4: ldnull       
+  IL_00E5: ldsfld       Type::EmptyTypes
+  IL_00EA: ldnull       
+  IL_00EB: callvirt     Type::GetConstructor
+  IL_00F0: stloc.s      V_7
+  IL_00F2: ldloc.s      V_7
+  IL_00F4: ldnull       
+  IL_00F5: callvirt     ConstructorInfo::Invoke
+  IL_00FA: stloc.s      V_8
+  IL_00FC: ldc.i4.0     
+  IL_00FD: stloc.s      V_9
+  IL_00FF: ldstr        ""
+  IL_0104: stloc.s      V_10
+  IL_0106: ldloc.3      
+  IL_0107: callvirt     FieldDescription::get_Name
+  IL_010C: call         String::IsNullOrEmpty
+  IL_0111: brtrue.s     IL_0130
+  IL_0113: ldarg.0      
+  IL_0114: ldstr        "{0}[{1}]: "
+  IL_0119: ldloc.3      
+  IL_011A: callvirt     FieldDescription::get_Name
+  IL_011F: ldloc.s      V_9
+  IL_0121: box          System.Int32
+  IL_0126: call         String::Format
+  IL_012B: stfld        MainModuleUI::ib_message
+  IL_0130: ldarg.0      
+  IL_0131: callvirt     PSHostUserInterface::ReadLine
+  IL_0136: stloc.s      V_10
+  IL_0138: ldloc.s      V_10
+  IL_013A: call         String::IsNullOrEmpty
+  IL_013F: brfalse.s    IL_0143
+  IL_0141: leave.s      IL_0182
+  IL_0143: ldloc.s      V_10
+  IL_0145: ldloc.s      V_5
+  IL_0147: call         Convert::ChangeType
+  IL_014C: stloc.s      V_11
+  IL_014E: ldloc.s      V_6
+  IL_0150: ldstr        "Add"
+  IL_0155: ldc.i4       276
+  IL_015A: ldnull       
+  IL_015B: ldloc.s      V_8
+  IL_015D: ldc.i4.1     
+  IL_015E: newarr       System.Object
+  IL_0163: stloc.s      V_22
+  IL_0165: ldloc.s      V_22
+  IL_0167: ldc.i4.0     
+  IL_0168: ldloc.s      V_11
+  IL_016A: stelem.ref   
+  IL_016B: ldloc.s      V_22
+  IL_016D: callvirt     Type::InvokeMember
+  IL_0172: pop          
+  IL_0173: leave.s      IL_017A
+  IL_0175: stloc.s      V_12
+  IL_0177: ldloc.s      V_12
+  IL_0179: throw        
+  IL_017A: ldloc.s      V_9
+  IL_017C: ldc.i4.1     
+  IL_017D: add          
+  IL_017E: stloc.s      V_9
+  IL_0180: br.s         IL_0106
+  IL_0182: ldloc.s      V_6
+  IL_0184: ldstr        "ToArray"
+  IL_0189: ldc.i4       276
+  IL_018E: ldnull       
+  IL_018F: ldloc.s      V_8
+  IL_0191: ldnull       
+  IL_0192: callvirt     Type::InvokeMember
+  IL_0197: castclass    System.Array
+  IL_019C: stloc.s      V_13
+  IL_019E: ldloc.2      
+  IL_019F: ldloc.3      
+  IL_01A0: callvirt     FieldDescription::get_Name
+  IL_01A5: ldloc.s      V_13
+  IL_01A7: newobj       PSObject::.ctor
+  IL_01AC: callvirt     Dictionary`2::Add
+  IL_01B1: br           IL_0307
+  IL_01B6: ldnull       
+  IL_01B7: stloc.s      V_14
+  IL_01B9: ldnull       
+  IL_01BA: stloc.s      V_15
+  IL_01BC: ldloc.s      V_4
+  IL_01BE: ldtoken      System.Security.SecureString
+  IL_01C3: call         Type::GetTypeFromHandle
+  IL_01C8: call         Type::op_Inequality
+  IL_01CD: brfalse      IL_02BB
+  IL_01D2: ldloc.s      V_4
+  IL_01D4: ldtoken      System.Management.Automation.PSCredential
+  IL_01D9: call         Type::GetTypeFromHandle
+  IL_01DE: call         Type::op_Inequality
+  IL_01E3: brfalse      IL_0299
+  IL_01E8: ldloc.3      
+  IL_01E9: callvirt     FieldDescription::get_Name
+  IL_01EE: call         String::IsNullOrEmpty
+  IL_01F3: brtrue.s     IL_020B
+  IL_01F5: ldarg.0      
+  IL_01F6: ldstr        "{0}: "
+  IL_01FB: ldloc.3      
+  IL_01FC: callvirt     FieldDescription::get_Name
+  IL_0201: call         String::Format
+  IL_0206: stfld        MainModuleUI::ib_message
+  IL_020B: ldloc.3      
+  IL_020C: callvirt     FieldDescription::get_HelpMessage
+  IL_0211: call         String::IsNullOrEmpty
+  IL_0216: brtrue.s     IL_022E
+  IL_0218: ldarg.0      
+  IL_0219: dup          
+  IL_021A: ldfld        MainModuleUI::ib_message
+  IL_021F: ldstr        "
+(Type !? for help.)"
+  IL_0224: call         String::Concat
+  IL_0229: stfld        MainModuleUI::ib_message
+  IL_022E: ldarg.0      
+  IL_022F: callvirt     PSHostUserInterface::ReadLine
+  IL_0234: stloc.s      V_15
+  IL_0236: ldloc.s      V_15
+  IL_0238: ldstr        "!?"
+  IL_023D: call         String::op_Equality
+  IL_0242: brfalse.s    IL_0252
+  IL_0244: ldarg.0      
+  IL_0245: ldloc.3      
+  IL_0246: callvirt     FieldDescription::get_HelpMessage
+  IL_024B: callvirt     PSHostUserInterface::WriteLine
+  IL_0250: br.s         IL_0289
+  IL_0252: ldloc.s      V_15
+  IL_0254: call         String::IsNullOrEmpty
+  IL_0259: brfalse.s    IL_0263
+  IL_025B: ldloc.3      
+  IL_025C: callvirt     FieldDescription::get_DefaultValue
+  IL_0261: stloc.s      V_14
+  IL_0263: ldloc.s      V_14
+  IL_0265: brtrue.s     IL_0289
+  IL_0267: ldloc.s      V_15
+  IL_0269: ldloc.s      V_4
+  IL_026B: call         Convert::ChangeType
+  IL_0270: stloc.s      V_14
+  IL_0272: leave.s      IL_0289
+  IL_0274: pop          
+  IL_0275: ldarg.0      
+  IL_0276: ldstr        "Wrong format, please repeat input: "
+  IL_027B: callvirt     PSHostUserInterface::Write
+  IL_0280: ldstr        "!?"
+  IL_0285: stloc.s      V_15
+  IL_0287: leave.s      IL_0289
+  IL_0289: ldloc.s      V_15
+  IL_028B: ldstr        "!?"
+  IL_0290: call         String::op_Equality
+  IL_0295: brtrue.s     IL_022E
+  IL_0297: br.s         IL_02ED
+  IL_0299: ldarg.0      
+  IL_029A: ldstr        ""
+  IL_029F: ldstr        ""
+  IL_02A4: ldstr        ""
+  IL_02A9: ldstr        ""
+  IL_02AE: callvirt     PSHostUserInterface::PromptForCredential
+  IL_02B3: stloc.s      V_16
+  IL_02B5: ldloc.s      V_16
+  IL_02B7: stloc.s      V_14
+  IL_02B9: br.s         IL_02ED
+  IL_02BB: ldloc.3      
+  IL_02BC: callvirt     FieldDescription::get_Name
+  IL_02C1: call         String::IsNullOrEmpty
+  IL_02C6: brtrue.s     IL_02DE
+  IL_02C8: ldarg.0      
+  IL_02C9: ldstr        "{0}: "
+  IL_02CE: ldloc.3      
+  IL_02CF: callvirt     FieldDescription::get_Name
+  IL_02D4: call         String::Format
+  IL_02D9: stfld        MainModuleUI::ib_message
+  IL_02DE: ldnull       
+  IL_02DF: stloc.s      V_17
+  IL_02E1: ldarg.0      
+  IL_02E2: callvirt     PSHostUserInterface::ReadLineAsSecureString
+  IL_02E7: stloc.s      V_17
+  IL_02E9: ldloc.s      V_17
+  IL_02EB: stloc.s      V_14
+  IL_02ED: ldloc.2      
+  IL_02EE: ldloc.3      
+  IL_02EF: callvirt     FieldDescription::get_Name
+  IL_02F4: ldloc.s      V_14
+  IL_02F6: newobj       PSObject::.ctor
+  IL_02FB: callvirt     Dictionary`2::Add
+  IL_0300: leave.s      IL_0307
+  IL_0302: stloc.s      V_18
+  IL_0304: ldloc.s      V_18
+  IL_0306: throw        
+  IL_0307: ldloc.s      V_19
+  IL_0309: callvirt     IEnumerator::MoveNext
+  IL_030E: brtrue       IL_005B
+  IL_0313: leave.s      IL_0321
+  IL_0315: ldloc.s      V_19
+  IL_0317: brfalse.s    IL_0320
+  IL_0319: ldloc.s      V_19
+  IL_031B: callvirt     IDisposable::Dispose
+  IL_0320: endfinally   
+  IL_0321: ldarg.0      
+  IL_0322: ldstr        ""
+  IL_0327: stfld        MainModuleUI::ib_message
+  IL_032C: ldloc.2      
+  IL_032D: ret          
+
+== ModuleNameSpace.MainModuleUI::PromptForChoice Int32 PromptForChoice(System.String, System.String, System.Collections.ObjectModel.Collection`1[System.Management.Automation.Host.ChoiceDescription], Int32)
+  IL_0000: ldarg.3      
+  IL_0001: ldarg.s      V_4
+  IL_0003: ldarg.1      
+  IL_0004: ldarg.2      
+  IL_0005: call         Choice_Box::Show
+  IL_000A: stloc.0      
+  IL_000B: ldloc.0      
+  IL_000C: ldc.i4.m1    
+  IL_000D: bne.un.s     IL_0012
+  IL_000F: ldarg.s      V_4
+  IL_0011: stloc.0      
+  IL_0012: ldloc.0      
+  IL_0013: ret          
+
+== ModuleNameSpace.MainModuleUI::PromptForCredential System.Management.Automation.PSCredential PromptForCredential(System.String, System.String, System.String, System.String, System.Management.Automation.PSCredentialTypes, System.Management.Automation.PSCredentialUIOptions)
+  IL_0000: ldarg.1      
+  IL_0001: ldarg.2      
+  IL_0002: ldarg.s      V_4
+  IL_0004: ldarg.3      
+  IL_0005: ldarg.s      V_5
+  IL_0007: ldarg.s      V_6
+  IL_0009: call         Credential_Form::PromptForPassword
+  IL_000E: stloc.0      
+  IL_000F: ldloc.0      
+  IL_0010: brfalse.s    IL_004F
+  IL_0012: newobj       SecureString::.ctor
+  IL_0017: stloc.1      
+  IL_0018: ldloc.0      
+  IL_0019: ldfld        User_Pwd::Password
+  IL_001E: callvirt     String::ToCharArray
+  IL_0023: stloc.3      
+  IL_0024: ldc.i4.0     
+  IL_0025: stloc.s      V_4
+  IL_0027: br.s         IL_003B
+  IL_0029: ldloc.3      
+  IL_002A: ldloc.s      V_4
+  IL_002C: ldelem.u2    
+  IL_002D: stloc.2      
+  IL_002E: ldloc.1      
+  IL_002F: ldloc.2      
+  IL_0030: callvirt     SecureString::AppendChar
+  IL_0035: ldloc.s      V_4
+  IL_0037: ldc.i4.1     
+  IL_0038: add          
+  IL_0039: stloc.s      V_4
+  IL_003B: ldloc.s      V_4
+  IL_003D: ldloc.3      
+  IL_003E: ldlen        
+  IL_003F: conv.i4      
+  IL_0040: blt.s        IL_0029
+  IL_0042: ldloc.0      
+  IL_0043: ldfld        User_Pwd::User
+  IL_0048: ldloc.1      
+  IL_0049: newobj       PSCredential::.ctor
+  IL_004E: ret          
+  IL_004F: ldnull       
+  IL_0050: ret          
+
+== ModuleNameSpace.MainModuleUI::PromptForCredential System.Management.Automation.PSCredential PromptForCredential(System.String, System.String, System.String, System.String)
+  IL_0000: ldarg.1      
+  IL_0001: ldarg.2      
+  IL_0002: ldarg.s      V_4
+  IL_0004: ldarg.3      
+  IL_0005: ldc.i4.3     
+  IL_0006: ldc.i4.1     
+  IL_0007: call         Credential_Form::PromptForPassword
+  IL_000C: stloc.0      
+  IL_000D: ldloc.0      
+  IL_000E: brfalse.s    IL_004D
+  IL_0010: newobj       SecureString::.ctor
+  IL_0015: stloc.1      
+  IL_0016: ldloc.0      
+  IL_0017: ldfld        User_Pwd::Password
+  IL_001C: callvirt     String::ToCharArray
+  IL_0021: stloc.3      
+  IL_0022: ldc.i4.0     
+  IL_0023: stloc.s      V_4
+  IL_0025: br.s         IL_0039
+  IL_0027: ldloc.3      
+  IL_0028: ldloc.s      V_4
+  IL_002A: ldelem.u2    
+  IL_002B: stloc.2      
+  IL_002C: ldloc.1      
+  IL_002D: ldloc.2      
+  IL_002E: callvirt     SecureString::AppendChar
+  IL_0033: ldloc.s      V_4
+  IL_0035: ldc.i4.1     
+  IL_0036: add          
+  IL_0037: stloc.s      V_4
+  IL_0039: ldloc.s      V_4
+  IL_003B: ldloc.3      
+  IL_003C: ldlen        
+  IL_003D: conv.i4      
+  IL_003E: blt.s        IL_0027
+  IL_0040: ldloc.0      
+  IL_0041: ldfld        User_Pwd::User
+  IL_0046: ldloc.1      
+  IL_0047: newobj       PSCredential::.ctor
+  IL_004C: ret          
+  IL_004D: ldnull       
+  IL_004E: ret          
+
+== ModuleNameSpace.MainModuleUI::get_RawUI System.Management.Automation.Host.PSHostRawUserInterface get_RawUI()
+  IL_0000: ldarg.0      
+  IL_0001: ldfld        MainModuleUI::rawUI
+  IL_0006: ret          
+
+== ModuleNameSpace.MainModuleUI::ReadLine System.String ReadLine()
+  IL_0000: ldstr        ""
+  IL_0005: stloc.0      
+  IL_0006: ldarg.0      
+  IL_0007: ldfld        MainModuleUI::rawUI
+  IL_000C: callvirt     PSHostRawUserInterface::get_WindowTitle
+  IL_0011: ldarg.0      
+  IL_0012: ldfld        MainModuleUI::ib_message
+  IL_0017: ldloca.s     V_0
+  IL_0019: call         Input_Box::Show
+  IL_001E: ldc.i4.1     
+  IL_001F: bne.un.s     IL_0023
+  IL_0021: ldloc.0      
+  IL_0022: ret          
+  IL_0023: ldstr        ""
+  IL_0028: ret          
+
+== ModuleNameSpace.MainModuleUI::getPassword System.Security.SecureString getPassword()
+  IL_0000: newobj       SecureString::.ctor
+  IL_0005: stloc.0      
+  IL_0006: ldc.i4.1     
+  IL_0007: call         Console::ReadKey
+  IL_000C: stloc.1      
+  IL_000D: ldloca.s     V_1
+  IL_000F: call         ConsoleKeyInfo::get_Key
+  IL_0014: ldc.i4.s     13
+  IL_0016: bne.un.s     IL_001F
+  IL_0018: call         Console::WriteLine
+  IL_001D: br.s         IL_006E
+  IL_001F: ldloca.s     V_1
+  IL_0021: call         ConsoleKeyInfo::get_Key
+  IL_0026: ldc.i4.8     
+  IL_0027: bne.un.s     IL_004C
+  IL_0029: ldloc.0      
+  IL_002A: callvirt     SecureString::get_Length
+  IL_002F: ldc.i4.0     
+  IL_0030: ble.s        IL_0006
+  IL_0032: ldloc.0      
+  IL_0033: ldloc.0      
+  IL_0034: callvirt     SecureString::get_Length
+  IL_0039: ldc.i4.1     
+  IL_003A: sub          
+  IL_003B: callvirt     SecureString::RemoveAt
+  IL_0040: ldstr        " "
+  IL_0045: call         Console::Write
+  IL_004A: br.s         IL_0006
+  IL_004C: ldloca.s     V_1
+  IL_004E: call         ConsoleKeyInfo::get_KeyChar
+  IL_0053: brfalse.s    IL_0006
+  IL_0055: ldloc.0      
+  IL_0056: ldloca.s     V_1
+  IL_0058: call         ConsoleKeyInfo::get_KeyChar
+  IL_005D: callvirt     SecureString::AppendChar
+  IL_0062: ldstr        "*"
+  IL_0067: call         Console::Write
+  IL_006C: br.s         IL_0006
+  IL_006E: ldloc.0      
+  IL_006F: ret          
+
+== ModuleNameSpace.MainModuleUI::ReadLineAsSecureString System.Security.SecureString ReadLineAsSecureString()
+  IL_0000: newobj       SecureString::.ctor
+  IL_0005: stloc.0      
+  IL_0006: ldstr        ""
+  IL_000B: stloc.1      
+  IL_000C: ldarg.0      
+  IL_000D: ldfld        MainModuleUI::rawUI
+  IL_0012: callvirt     PSHostRawUserInterface::get_WindowTitle
+  IL_0017: ldarg.0      
+  IL_0018: ldfld        MainModuleUI::ib_message
+  IL_001D: ldloca.s     V_1
+  IL_001F: ldc.i4.1     
+  IL_0020: call         Input_Box::Show
+  IL_0025: ldc.i4.1     
+  IL_0026: bne.un.s     IL_004F
+  IL_0028: ldloc.1      
+  IL_0029: stloc.3      
+  IL_002A: ldc.i4.0     
+  IL_002B: stloc.s      V_4
+  IL_002D: br.s         IL_0045
+  IL_002F: ldloc.3      
+  IL_0030: ldloc.s      V_4
+  IL_0032: callvirt     String::get_Chars
+  IL_0037: stloc.2      
+  IL_0038: ldloc.0      
+  IL_0039: ldloc.2      
+  IL_003A: callvirt     SecureString::AppendChar
+  IL_003F: ldloc.s      V_4
+  IL_0041: ldc.i4.1     
+  IL_0042: add          
+  IL_0043: stloc.s      V_4
+  IL_0045: ldloc.s      V_4
+  IL_0047: ldloc.3      
+  IL_0048: callvirt     String::get_Length
+  IL_004D: blt.s        IL_002F
+  IL_004F: ldloc.0      
+  IL_0050: ret          
+
+== ModuleNameSpace.MainModuleUI::Write Void Write(System.ConsoleColor, System.ConsoleColor, System.String)
+  IL_0000: ldarg.3      
+  IL_0001: call         String::IsNullOrEmpty
+  IL_0006: brtrue.s     IL_0027
+  IL_0008: ldarg.3      
+  IL_0009: ldstr        "
+"
+  IL_000E: call         String::op_Inequality
+  IL_0013: brfalse.s    IL_0027
+  IL_0015: ldarg.3      
+  IL_0016: ldarg.0      
+  IL_0017: ldfld        MainModuleUI::rawUI
+  IL_001C: callvirt     PSHostRawUserInterface::get_WindowTitle
+  IL_0021: call         MessageBox::Show
+  IL_0026: pop          
+  IL_0027: ret          
+
+== ModuleNameSpace.MainModuleUI::Write Void Write(System.String)
+  IL_0000: ldarg.1      
+  IL_0001: call         String::IsNullOrEmpty
+  IL_0006: brtrue.s     IL_0027
+  IL_0008: ldarg.1      
+  IL_0009: ldstr        "
+"
+  IL_000E: call         String::op_Inequality
+  IL_0013: brfalse.s    IL_0027
+  IL_0015: ldarg.1      
+  IL_0016: ldarg.0      
+  IL_0017: ldfld        MainModuleUI::rawUI
+  IL_001C: callvirt     PSHostRawUserInterface::get_WindowTitle
+  IL_0021: call         MessageBox::Show
+  IL_0026: pop          
+  IL_0027: ret          
+
+== ModuleNameSpace.MainModuleUI::WriteDebugLine Void WriteDebugLine(System.String)
+  IL_0000: ldarg.1      
+  IL_0001: ldarg.0      
+  IL_0002: ldfld        MainModuleUI::rawUI
+  IL_0007: callvirt     PSHostRawUserInterface::get_WindowTitle
+  IL_000C: ldc.i4.0     
+  IL_000D: ldc.i4.s     64
+  IL_000F: call         MessageBox::Show
+  IL_0014: pop          
+  IL_0015: ret          
+
+== ModuleNameSpace.MainModuleUI::WriteErrorLine Void WriteErrorLine(System.String)
+  IL_0000: ldarg.1      
+  IL_0001: ldarg.0      
+  IL_0002: ldfld        MainModuleUI::rawUI
+  IL_0007: callvirt     PSHostRawUserInterface::get_WindowTitle
+  IL_000C: ldc.i4.0     
+  IL_000D: ldc.i4.s     16
+  IL_000F: call         MessageBox::Show
+  IL_0014: pop          
+  IL_0015: ret          
+
+== ModuleNameSpace.MainModuleUI::WriteLine Void WriteLine()
+  IL_0000: ldstr        ""
+  IL_0005: ldarg.0      
+  IL_0006: ldfld        MainModuleUI::rawUI
+  IL_000B: callvirt     PSHostRawUserInterface::get_WindowTitle
+  IL_0010: call         MessageBox::Show
+  IL_0015: pop          
+  IL_0016: ret          
+
+== ModuleNameSpace.MainModuleUI::WriteLine Void WriteLine(System.ConsoleColor, System.ConsoleColor, System.String)
+  IL_0000: ldarg.3      
+  IL_0001: call         String::IsNullOrEmpty
+  IL_0006: brtrue.s     IL_0027
+  IL_0008: ldarg.3      
+  IL_0009: ldstr        "
+"
+  IL_000E: call         String::op_Inequality
+  IL_0013: brfalse.s    IL_0027
+  IL_0015: ldarg.3      
+  IL_0016: ldarg.0      
+  IL_0017: ldfld        MainModuleUI::rawUI
+  IL_001C: callvirt     PSHostRawUserInterface::get_WindowTitle
+  IL_0021: call         MessageBox::Show
+  IL_0026: pop          
+  IL_0027: ret          
+
+== ModuleNameSpace.MainModuleUI::WriteLine Void WriteLine(System.String)
+  IL_0000: ldarg.1      
+  IL_0001: call         String::IsNullOrEmpty
+  IL_0006: brtrue.s     IL_0027
+  IL_0008: ldarg.1      
+  IL_0009: ldstr        "
+"
+  IL_000E: call         String::op_Inequality
+  IL_0013: brfalse.s    IL_0027
+  IL_0015: ldarg.1      
+  IL_0016: ldarg.0      
+  IL_0017: ldfld        MainModuleUI::rawUI
+  IL_001C: callvirt     PSHostRawUserInterface::get_WindowTitle
+  IL_0021: call         MessageBox::Show
+  IL_0026: pop          
+  IL_0027: ret          
+
+== ModuleNameSpace.MainModuleUI::WriteProgress Void WriteProgress(Int64, System.Management.Automation.ProgressRecord)
+  IL_0000: ldarg.0      
+  IL_0001: ldfld        MainModuleUI::pf
+  IL_0006: brtrue.s     IL_0039
+  IL_0008: ldarg.2      
+  IL_0009: callvirt     ProgressRecord::get_RecordType
+  IL_000E: ldc.i4.1     
+  IL_000F: bne.un.s     IL_0012
+  IL_0011: ret          
+  IL_0012: ldarg.0      
+  IL_0013: ldarg.0      
+  IL_0014: ldfld        MainModuleUI::rawUI
+  IL_0019: callvirt     PSHostRawUserInterface::get_WindowTitle
+  IL_001E: ldarg.0      
+  IL_001F: ldfld        MainModuleUI::ProgressForegroundColor
+  IL_0024: newobj       Progress_Form::.ctor
+  IL_0029: stfld        MainModuleUI::pf
+  IL_002E: ldarg.0      
+  IL_002F: ldfld        MainModuleUI::pf
+  IL_0034: callvirt     Control::Show
+  IL_0039: ldarg.0      
+  IL_003A: ldfld        MainModuleUI::pf
+  IL_003F: ldarg.2      
+  IL_0040: callvirt     Progress_Form::Update
+  IL_0045: ldarg.2      
+  IL_0046: callvirt     ProgressRecord::get_RecordType
+  IL_004B: ldc.i4.1     
+  IL_004C: bne.un.s     IL_0062
+  IL_004E: ldarg.0      
+  IL_004F: ldfld        MainModuleUI::pf
+  IL_0054: callvirt     Progress_Form::GetCount
+  IL_0059: brtrue.s     IL_0062
+  IL_005B: ldarg.0      
+  IL_005C: ldnull       
+  IL_005D: stfld        MainModuleUI::pf
+  IL_0062: ret          
+
+== ModuleNameSpace.MainModuleUI::WriteVerboseLine Void WriteVerboseLine(System.String)
+  IL_0000: ldarg.1      
+  IL_0001: ldarg.0      
+  IL_0002: ldfld        MainModuleUI::rawUI
+  IL_0007: callvirt     PSHostRawUserInterface::get_WindowTitle
+  IL_000C: ldc.i4.0     
+  IL_000D: ldc.i4.s     64
+  IL_000F: call         MessageBox::Show
+  IL_0014: pop          
+  IL_0015: ret          
+
+== ModuleNameSpace.MainModuleUI::WriteWarningLine Void WriteWarningLine(System.String)
+  IL_0000: ldarg.1      
+  IL_0001: ldarg.0      
+  IL_0002: ldfld        MainModuleUI::rawUI
+  IL_0007: callvirt     PSHostRawUserInterface::get_WindowTitle
+  IL_000C: ldc.i4.0     
+  IL_000D: ldc.i4.s     48
+  IL_000F: call         MessageBox::Show
+  IL_0014: pop          
+  IL_0015: ret          
+### TYPE ModuleNameSpace.MainModule
+
+== ModuleNameSpace.MainModule::get_PrivateData System.Management.Automation.PSObject get_PrivateData()
+  IL_0000: ldarg.0      
+  IL_0001: ldfld        MainModule::ui
+  IL_0006: brtrue.s     IL_000A
+  IL_0008: ldnull       
+  IL_0009: ret          
+  IL_000A: ldarg.0      
+  IL_000B: ldfld        MainModule::_consoleColorProxy
+  IL_0010: dup          
+  IL_0011: brtrue.s     IL_002D
+  IL_0013: pop          
+  IL_0014: ldarg.0      
+  IL_0015: ldarg.0      
+  IL_0016: ldfld        MainModule::ui
+  IL_001B: newobj       ConsoleColorProxy::.ctor
+  IL_0020: call         PSObject::AsPSObject
+  IL_0025: dup          
+  IL_0026: stloc.0      
+  IL_0027: stfld        MainModule::_consoleColorProxy
+  IL_002C: ldloc.0      
+  IL_002D: ret          
+
+== ModuleNameSpace.MainModule::get_CurrentCulture System.Globalization.CultureInfo get_CurrentCulture()
+  IL_0000: ldarg.0      
+  IL_0001: ldfld        MainModule::originalCultureInfo
+  IL_0006: ret          
+
+== ModuleNameSpace.MainModule::get_CurrentUICulture System.Globalization.CultureInfo get_CurrentUICulture()
+  IL_0000: ldarg.0      
+  IL_0001: ldfld        MainModule::originalUICultureInfo
+  IL_0006: ret          
+
+== ModuleNameSpace.MainModule::get_InstanceId System.Guid get_InstanceId()
+  IL_0000: ldarg.0      
+  IL_0001: ldfld        MainModule::myId
+  IL_0006: ret          
+
+== ModuleNameSpace.MainModule::get_Name System.String get_Name()
+  IL_0000: ldstr        "PSRunspace-Host"
+  IL_0005: ret          
+
+== ModuleNameSpace.MainModule::get_UI System.Management.Automation.Host.PSHostUserInterface get_UI()
+  IL_0000: ldarg.0      
+  IL_0001: ldfld        MainModule::ui
+  IL_0006: ret          
+
+== ModuleNameSpace.MainModule::get_Version System.Version get_Version()
+  IL_0000: ldc.i4.0     
+  IL_0001: ldc.i4.5     
+  IL_0002: ldc.i4.0     
+  IL_0003: ldc.i4.s     34
+  IL_0005: newobj       Version::.ctor
+  IL_000A: ret          
+
+== ModuleNameSpace.MainModule::EnterNestedPrompt Void EnterNestedPrompt()
+  IL_0000: ret          
+
+== ModuleNameSpace.MainModule::ExitNestedPrompt Void ExitNestedPrompt()
+  IL_0000: ret          
+
+== ModuleNameSpace.MainModule::NotifyBeginApplication Void NotifyBeginApplication()
+  IL_0000: ret          
+
+== ModuleNameSpace.MainModule::NotifyEndApplication Void NotifyEndApplication()
+  IL_0000: ret          
+
+== ModuleNameSpace.MainModule::SetShouldExit Void SetShouldExit(Int32)
+  IL_0000: ldarg.0      
+  IL_0001: ldfld        MainModule::parent
+  IL_0006: ldc.i4.1     
+  IL_0007: callvirt     MainAppInterface::set_ShouldExit
+  IL_000C: ldarg.0      
+  IL_000D: ldfld        MainModule::parent
+  IL_0012: ldarg.1      
+  IL_0013: callvirt     MainAppInterface::set_ExitCode
+  IL_0018: ret          
+### TYPE ModuleNameSpace.MainModule+ConsoleColorProxy (nested)
+
+== ModuleNameSpace.MainModule+ConsoleColorProxy::get_ErrorForegroundColor System.ConsoleColor get_ErrorForegroundColor()
+  IL_0000: ldarg.0      
+  IL_0001: ldfld        ConsoleColorProxy::_ui
+  IL_0006: ldfld        MainModuleUI::ErrorForegroundColor
+  IL_000B: ret          
+
+== ModuleNameSpace.MainModule+ConsoleColorProxy::set_ErrorForegroundColor Void set_ErrorForegroundColor(System.ConsoleColor)
+  IL_0000: ldarg.0      
+  IL_0001: ldfld        ConsoleColorProxy::_ui
+  IL_0006: ldarg.1      
+  IL_0007: stfld        MainModuleUI::ErrorForegroundColor
+  IL_000C: ret          
+
+== ModuleNameSpace.MainModule+ConsoleColorProxy::get_ErrorBackgroundColor System.ConsoleColor get_ErrorBackgroundColor()
+  IL_0000: ldarg.0      
+  IL_0001: ldfld        ConsoleColorProxy::_ui
+  IL_0006: ldfld        MainModuleUI::ErrorBackgroundColor
+  IL_000B: ret          
+
+== ModuleNameSpace.MainModule+ConsoleColorProxy::set_ErrorBackgroundColor Void set_ErrorBackgroundColor(System.ConsoleColor)
+  IL_0000: ldarg.0      
+  IL_0001: ldfld        ConsoleColorProxy::_ui
+  IL_0006: ldarg.1      
+  IL_0007: stfld        MainModuleUI::ErrorBackgroundColor
+  IL_000C: ret          
+
+== ModuleNameSpace.MainModule+ConsoleColorProxy::get_WarningForegroundColor System.ConsoleColor get_WarningForegroundColor()
+  IL_0000: ldarg.0      
+  IL_0001: ldfld        ConsoleColorProxy::_ui
+  IL_0006: ldfld        MainModuleUI::WarningForegroundColor
+  IL_000B: ret          
+
+== ModuleNameSpace.MainModule+ConsoleColorProxy::set_WarningForegroundColor Void set_WarningForegroundColor(System.ConsoleColor)
+  IL_0000: ldarg.0      
+  IL_0001: ldfld        ConsoleColorProxy::_ui
+  IL_0006: ldarg.1      
+  IL_0007: stfld        MainModuleUI::WarningForegroundColor
+  IL_000C: ret          
+
+== ModuleNameSpace.MainModule+ConsoleColorProxy::get_WarningBackgroundColor System.ConsoleColor get_WarningBackgroundColor()
+  IL_0000: ldarg.0      
+  IL_0001: ldfld        ConsoleColorProxy::_ui
+  IL_0006: ldfld        MainModuleUI::WarningBackgroundColor
+  IL_000B: ret          
+
+== ModuleNameSpace.MainModule+ConsoleColorProxy::set_WarningBackgroundColor Void set_WarningBackgroundColor(System.ConsoleColor)
+  IL_0000: ldarg.0      
+  IL_0001: ldfld        ConsoleColorProxy::_ui
+  IL_0006: ldarg.1      
+  IL_0007: stfld        MainModuleUI::WarningBackgroundColor
+  IL_000C: ret          
+
+== ModuleNameSpace.MainModule+ConsoleColorProxy::get_DebugForegroundColor System.ConsoleColor get_DebugForegroundColor()
+  IL_0000: ldarg.0      
+  IL_0001: ldfld        ConsoleColorProxy::_ui
+  IL_0006: ldfld        MainModuleUI::DebugForegroundColor
+  IL_000B: ret          
+
+== ModuleNameSpace.MainModule+ConsoleColorProxy::set_DebugForegroundColor Void set_DebugForegroundColor(System.ConsoleColor)
+  IL_0000: ldarg.0      
+  IL_0001: ldfld        ConsoleColorProxy::_ui
+  IL_0006: ldarg.1      
+  IL_0007: stfld        MainModuleUI::DebugForegroundColor
+  IL_000C: ret          
+
+== ModuleNameSpace.MainModule+ConsoleColorProxy::get_DebugBackgroundColor System.ConsoleColor get_DebugBackgroundColor()
+  IL_0000: ldarg.0      
+  IL_0001: ldfld        ConsoleColorProxy::_ui
+  IL_0006: ldfld        MainModuleUI::DebugBackgroundColor
+  IL_000B: ret          
+
+== ModuleNameSpace.MainModule+ConsoleColorProxy::set_DebugBackgroundColor Void set_DebugBackgroundColor(System.ConsoleColor)
+  IL_0000: ldarg.0      
+  IL_0001: ldfld        ConsoleColorProxy::_ui
+  IL_0006: ldarg.1      
+  IL_0007: stfld        MainModuleUI::DebugBackgroundColor
+  IL_000C: ret          
+
+== ModuleNameSpace.MainModule+ConsoleColorProxy::get_VerboseForegroundColor System.ConsoleColor get_VerboseForegroundColor()
+  IL_0000: ldarg.0      
+  IL_0001: ldfld        ConsoleColorProxy::_ui
+  IL_0006: ldfld        MainModuleUI::VerboseForegroundColor
+  IL_000B: ret          
+
+== ModuleNameSpace.MainModule+ConsoleColorProxy::set_VerboseForegroundColor Void set_VerboseForegroundColor(System.ConsoleColor)
+  IL_0000: ldarg.0      
+  IL_0001: ldfld        ConsoleColorProxy::_ui
+  IL_0006: ldarg.1      
+  IL_0007: stfld        MainModuleUI::VerboseForegroundColor
+  IL_000C: ret          
+
+== ModuleNameSpace.MainModule+ConsoleColorProxy::get_VerboseBackgroundColor System.ConsoleColor get_VerboseBackgroundColor()
+  IL_0000: ldarg.0      
+  IL_0001: ldfld        ConsoleColorProxy::_ui
+  IL_0006: ldfld        MainModuleUI::VerboseBackgroundColor
+  IL_000B: ret          
+
+== ModuleNameSpace.MainModule+ConsoleColorProxy::set_VerboseBackgroundColor Void set_VerboseBackgroundColor(System.ConsoleColor)
+  IL_0000: ldarg.0      
+  IL_0001: ldfld        ConsoleColorProxy::_ui
+  IL_0006: ldarg.1      
+  IL_0007: stfld        MainModuleUI::VerboseBackgroundColor
+  IL_000C: ret          
+
+== ModuleNameSpace.MainModule+ConsoleColorProxy::get_ProgressForegroundColor System.ConsoleColor get_ProgressForegroundColor()
+  IL_0000: ldarg.0      
+  IL_0001: ldfld        ConsoleColorProxy::_ui
+  IL_0006: ldfld        MainModuleUI::ProgressForegroundColor
+  IL_000B: ret          
+
+== ModuleNameSpace.MainModule+ConsoleColorProxy::set_ProgressForegroundColor Void set_ProgressForegroundColor(System.ConsoleColor)
+  IL_0000: ldarg.0      
+  IL_0001: ldfld        ConsoleColorProxy::_ui
+  IL_0006: ldarg.1      
+  IL_0007: stfld        MainModuleUI::ProgressForegroundColor
+  IL_000C: ret          
+
+== ModuleNameSpace.MainModule+ConsoleColorProxy::get_ProgressBackgroundColor System.ConsoleColor get_ProgressBackgroundColor()
+  IL_0000: ldarg.0      
+  IL_0001: ldfld        ConsoleColorProxy::_ui
+  IL_0006: ldfld        MainModuleUI::ProgressBackgroundColor
+  IL_000B: ret          
+
+== ModuleNameSpace.MainModule+ConsoleColorProxy::set_ProgressBackgroundColor Void set_ProgressBackgroundColor(System.ConsoleColor)
+  IL_0000: ldarg.0      
+  IL_0001: ldfld        ConsoleColorProxy::_ui
+  IL_0006: ldarg.1      
+  IL_0007: stfld        MainModuleUI::ProgressBackgroundColor
+  IL_000C: ret          
+### TYPE ModuleNameSpace.MainModule+ConsoleColorProxy (nested)
+
+== ModuleNameSpace.MainModule+ConsoleColorProxy::get_ErrorForegroundColor System.ConsoleColor get_ErrorForegroundColor()
+  IL_0000: ldarg.0      
+  IL_0001: ldfld        ConsoleColorProxy::_ui
+  IL_0006: ldfld        MainModuleUI::ErrorForegroundColor
+  IL_000B: ret          
+
+== ModuleNameSpace.MainModule+ConsoleColorProxy::set_ErrorForegroundColor Void set_ErrorForegroundColor(System.ConsoleColor)
+  IL_0000: ldarg.0      
+  IL_0001: ldfld        ConsoleColorProxy::_ui
+  IL_0006: ldarg.1      
+  IL_0007: stfld        MainModuleUI::ErrorForegroundColor
+  IL_000C: ret          
+
+== ModuleNameSpace.MainModule+ConsoleColorProxy::get_ErrorBackgroundColor System.ConsoleColor get_ErrorBackgroundColor()
+  IL_0000: ldarg.0      
+  IL_0001: ldfld        ConsoleColorProxy::_ui
+  IL_0006: ldfld        MainModuleUI::ErrorBackgroundColor
+  IL_000B: ret          
+
+== ModuleNameSpace.MainModule+ConsoleColorProxy::set_ErrorBackgroundColor Void set_ErrorBackgroundColor(System.ConsoleColor)
+  IL_0000: ldarg.0      
+  IL_0001: ldfld        ConsoleColorProxy::_ui
+  IL_0006: ldarg.1      
+  IL_0007: stfld        MainModuleUI::ErrorBackgroundColor
+  IL_000C: ret          
+
+== ModuleNameSpace.MainModule+ConsoleColorProxy::get_WarningForegroundColor System.ConsoleColor get_WarningForegroundColor()
+  IL_0000: ldarg.0      
+  IL_0001: ldfld        ConsoleColorProxy::_ui
+  IL_0006: ldfld        MainModuleUI::WarningForegroundColor
+  IL_000B: ret          
+
+== ModuleNameSpace.MainModule+ConsoleColorProxy::set_WarningForegroundColor Void set_WarningForegroundColor(System.ConsoleColor)
+  IL_0000: ldarg.0      
+  IL_0001: ldfld        ConsoleColorProxy::_ui
+  IL_0006: ldarg.1      
+  IL_0007: stfld        MainModuleUI::WarningForegroundColor
+  IL_000C: ret          
+
+== ModuleNameSpace.MainModule+ConsoleColorProxy::get_WarningBackgroundColor System.ConsoleColor get_WarningBackgroundColor()
+  IL_0000: ldarg.0      
+  IL_0001: ldfld        ConsoleColorProxy::_ui
+  IL_0006: ldfld        MainModuleUI::WarningBackgroundColor
+  IL_000B: ret          
+
+== ModuleNameSpace.MainModule+ConsoleColorProxy::set_WarningBackgroundColor Void set_WarningBackgroundColor(System.ConsoleColor)
+  IL_0000: ldarg.0      
+  IL_0001: ldfld        ConsoleColorProxy::_ui
+  IL_0006: ldarg.1      
+  IL_0007: stfld        MainModuleUI::WarningBackgroundColor
+  IL_000C: ret          
+
+== ModuleNameSpace.MainModule+ConsoleColorProxy::get_DebugForegroundColor System.ConsoleColor get_DebugForegroundColor()
+  IL_0000: ldarg.0      
+  IL_0001: ldfld        ConsoleColorProxy::_ui
+  IL_0006: ldfld        MainModuleUI::DebugForegroundColor
+  IL_000B: ret          
+
+== ModuleNameSpace.MainModule+ConsoleColorProxy::set_DebugForegroundColor Void set_DebugForegroundColor(System.ConsoleColor)
+  IL_0000: ldarg.0      
+  IL_0001: ldfld        ConsoleColorProxy::_ui
+  IL_0006: ldarg.1      
+  IL_0007: stfld        MainModuleUI::DebugForegroundColor
+  IL_000C: ret          
+
+== ModuleNameSpace.MainModule+ConsoleColorProxy::get_DebugBackgroundColor System.ConsoleColor get_DebugBackgroundColor()
+  IL_0000: ldarg.0      
+  IL_0001: ldfld        ConsoleColorProxy::_ui
+  IL_0006: ldfld        MainModuleUI::DebugBackgroundColor
+  IL_000B: ret          
+
+== ModuleNameSpace.MainModule+ConsoleColorProxy::set_DebugBackgroundColor Void set_DebugBackgroundColor(System.ConsoleColor)
+  IL_0000: ldarg.0      
+  IL_0001: ldfld        ConsoleColorProxy::_ui
+  IL_0006: ldarg.1      
+  IL_0007: stfld        MainModuleUI::DebugBackgroundColor
+  IL_000C: ret          
+
+== ModuleNameSpace.MainModule+ConsoleColorProxy::get_VerboseForegroundColor System.ConsoleColor get_VerboseForegroundColor()
+  IL_0000: ldarg.0      
+  IL_0001: ldfld        ConsoleColorProxy::_ui
+  IL_0006: ldfld        MainModuleUI::VerboseForegroundColor
+  IL_000B: ret          
+
+== ModuleNameSpace.MainModule+ConsoleColorProxy::set_VerboseForegroundColor Void set_VerboseForegroundColor(System.ConsoleColor)
+  IL_0000: ldarg.0      
+  IL_0001: ldfld        ConsoleColorProxy::_ui
+  IL_0006: ldarg.1      
+  IL_0007: stfld        MainModuleUI::VerboseForegroundColor
+  IL_000C: ret          
+
+== ModuleNameSpace.MainModule+ConsoleColorProxy::get_VerboseBackgroundColor System.ConsoleColor get_VerboseBackgroundColor()
+  IL_0000: ldarg.0      
+  IL_0001: ldfld        ConsoleColorProxy::_ui
+  IL_0006: ldfld        MainModuleUI::VerboseBackgroundColor
+  IL_000B: ret          
+
+== ModuleNameSpace.MainModule+ConsoleColorProxy::set_VerboseBackgroundColor Void set_VerboseBackgroundColor(System.ConsoleColor)
+  IL_0000: ldarg.0      
+  IL_0001: ldfld        ConsoleColorProxy::_ui
+  IL_0006: ldarg.1      
+  IL_0007: stfld        MainModuleUI::VerboseBackgroundColor
+  IL_000C: ret          
+
+== ModuleNameSpace.MainModule+ConsoleColorProxy::get_ProgressForegroundColor System.ConsoleColor get_ProgressForegroundColor()
+  IL_0000: ldarg.0      
+  IL_0001: ldfld        ConsoleColorProxy::_ui
+  IL_0006: ldfld        MainModuleUI::ProgressForegroundColor
+  IL_000B: ret          
+
+== ModuleNameSpace.MainModule+ConsoleColorProxy::set_ProgressForegroundColor Void set_ProgressForegroundColor(System.ConsoleColor)
+  IL_0000: ldarg.0      
+  IL_0001: ldfld        ConsoleColorProxy::_ui
+  IL_0006: ldarg.1      
+  IL_0007: stfld        MainModuleUI::ProgressForegroundColor
+  IL_000C: ret          
+
+== ModuleNameSpace.MainModule+ConsoleColorProxy::get_ProgressBackgroundColor System.ConsoleColor get_ProgressBackgroundColor()
+  IL_0000: ldarg.0      
+  IL_0001: ldfld        ConsoleColorProxy::_ui
+  IL_0006: ldfld        MainModuleUI::ProgressBackgroundColor
+  IL_000B: ret          
+
+== ModuleNameSpace.MainModule+ConsoleColorProxy::set_ProgressBackgroundColor Void set_ProgressBackgroundColor(System.ConsoleColor)
+  IL_0000: ldarg.0      
+  IL_0001: ldfld        ConsoleColorProxy::_ui
+  IL_0006: ldarg.1      
+  IL_0007: stfld        MainModuleUI::ProgressBackgroundColor
+  IL_000C: ret          
+### TYPE ModuleNameSpace.MainAppInterface
+
+== ModuleNameSpace.MainAppInterface::get_ShouldExit Boolean get_ShouldExit()
+   (no body)
+
+== ModuleNameSpace.MainAppInterface::set_ShouldExit Void set_ShouldExit(Boolean)
+   (no body)
+
+== ModuleNameSpace.MainAppInterface::get_ExitCode Int32 get_ExitCode()
+   (no body)
+
+== ModuleNameSpace.MainAppInterface::set_ExitCode Void set_ExitCode(Int32)
+   (no body)
+### TYPE ModuleNameSpace.MainApp
+
+== ModuleNameSpace.MainApp::get_ShouldExit Boolean get_ShouldExit()
+  IL_0000: ldarg.0      
+  IL_0001: ldfld        MainApp::shouldExit
+  IL_0006: ret          
+
+== ModuleNameSpace.MainApp::set_ShouldExit Void set_ShouldExit(Boolean)
+  IL_0000: ldarg.0      
+  IL_0001: ldarg.1      
+  IL_0002: stfld        MainApp::shouldExit
+  IL_0007: ret          
+
+== ModuleNameSpace.MainApp::get_ExitCode Int32 get_ExitCode()
+  IL_0000: ldarg.0      
+  IL_0001: ldfld        MainApp::exitCode
+  IL_0006: ret          
+
+== ModuleNameSpace.MainApp::set_ExitCode Void set_ExitCode(Int32)
+  IL_0000: ldarg.0      
+  IL_0001: ldarg.1      
+  IL_0002: stfld        MainApp::exitCode
+  IL_0007: ret          
+
+== ModuleNameSpace.MainApp::Main Int32 Main(System.String[])
+  IL_0000: ldnull       
+  IL_0001: stloc.s      V_25
+  IL_0003: ldnull       
+  IL_0004: stloc.s      V_26
+  IL_0006: ldnull       
+  IL_0007: stloc.s      V_27
+  IL_0009: newobj       <>c__DisplayClass6::.ctor
+  IL_000E: stloc.s      V_28
+  IL_0010: call         Application::EnableVisualStyles
+  IL_0015: newobj       MainApp::.ctor
+  IL_001A: stloc.0      
+  IL_001B: ldc.i4.0     
+  IL_001C: stloc.1      
+  IL_001D: ldsfld       String::Empty
+  IL_0022: stloc.2      
+  IL_0023: ldloc.s      V_28
+  IL_0025: newobj       MainModuleUI::.ctor
+  IL_002A: stfld        <>c__DisplayClass6::ui
+  IL_002F: ldloc.0      
+  IL_0030: ldloc.s      V_28
+  IL_0032: ldfld        <>c__DisplayClass6::ui
+  IL_0037: newobj       MainModule::.ctor
+  IL_003C: stloc.3      
+  IL_003D: ldloc.s      V_28
+  IL_003F: ldc.i4.0     
+  IL_0040: newobj       ManualResetEvent::.ctor
+  IL_0045: stfld        <>c__DisplayClass6::mre
+  IL_004A: call         AppDomain::get_CurrentDomain
+  IL_004F: ldnull       
+  IL_0050: ldftn        MainApp::CurrentDomain_UnhandledException
+  IL_0056: newobj       UnhandledExceptionEventHandler::.ctor
+  IL_005B: callvirt     AppDomain::add_UnhandledException
+  IL_0060: ldloc.3      
+  IL_0061: call         RunspaceFactory::CreateRunspace
+  IL_0066: stloc.s      V_4
+  IL_0068: ldloc.s      V_4
+  IL_006A: ldc.i4.0     
+  IL_006B: callvirt     Runspace::set_ApartmentState
+  IL_0070: ldloc.s      V_4
+  IL_0072: callvirt     Runspace::Open
+  IL_0077: ldloc.s      V_4
+  IL_0079: callvirt     Runspace::get_SessionStateProxy
+  IL_007E: ldstr        "ScriptRoot"
+  IL_0083: call         AppDomain::get_CurrentDomain
+  IL_0088: callvirt     AppDomain::get_BaseDirectory
+  IL_008D: ldc.i4.1     
+  IL_008E: newarr       System.Char
+  IL_0093: stloc.s      V_30
+  IL_0095: ldloc.s      V_30
+  IL_0097: ldc.i4.0     
+  IL_0098: ldc.i4.s     92
+  IL_009A: stelem.i2    
+  IL_009B: ldloc.s      V_30
+  IL_009D: callvirt     String::TrimEnd
+  IL_00A2: callvirt     SessionStateProxy::SetVariable
+  IL_00A7: call         PowerShell::Create
+  IL_00AC: stloc.s      V_5
+  IL_00AE: ldloc.s      V_5
+  IL_00B0: ldloc.s      V_4
+  IL_00B2: callvirt     PowerShell::set_Runspace
+  IL_00B7: ldloc.s      V_5
+  IL_00B9: callvirt     PowerShell::get_Streams
+  IL_00BE: callvirt     PSDataStreams::get_Error
+  IL_00C3: ldloc.s      V_25
+  IL_00C5: brtrue.s     IL_00D6
+  IL_00C7: ldloc.s      V_28
+  IL_00C9: ldftn        <>c__DisplayClass6::<Main>b__0
+  IL_00CF: newobj       EventHandler`1::.ctor
+  IL_00D4: stloc.s      V_25
+  IL_00D6: ldloc.s      V_25
+  IL_00D8: callvirt     PSDataCollection`1::add_DataAdded
+  IL_00DD: newobj       PSDataCollection`1::.ctor
+  IL_00E2: stloc.s      V_6
+  IL_00E4: call         Console::get_IsInputRedirected
+  IL_00E9: brfalse.s    IL_0107
+  IL_00EB: ldstr        ""
+  IL_00F0: stloc.s      V_7
+  IL_00F2: br.s         IL_00FD
+  IL_00F4: ldloc.s      V_6
+  IL_00F6: ldloc.s      V_7
+  IL_00F8: callvirt     PSDataCollection`1::Add
+  IL_00FD: call         Console::ReadLine
+  IL_0102: dup          
+  IL_0103: stloc.s      V_7
+  IL_0105: brtrue.s     IL_00F4
+  IL_0107: ldloc.s      V_6
+  IL_0109: callvirt     PSDataCollection`1::Complete
+  IL_010E: newobj       PSDataCollection`1::.ctor
+  IL_0113: stloc.s      V_8
+  IL_0115: ldloc.s      V_8
+  IL_0117: ldloc.s      V_26
+  IL_0119: brtrue.s     IL_012A
+  IL_011B: ldloc.s      V_28
+  IL_011D: ldftn        <>c__DisplayClass6::<Main>b__1
+  IL_0123: newobj       EventHandler`1::.ctor
+  IL_0128: stloc.s      V_26
+  IL_012A: ldloc.s      V_26
+  IL_012C: callvirt     PSDataCollection`1::add_DataAdded
+  IL_0131: ldc.i4.0     
+  IL_0132: stloc.s      V_9
+  IL_0134: ldc.i4.0     
+  IL_0135: stloc.s      V_10
+  IL_0137: ldc.i4.0     
+  IL_0138: stloc.s      V_11
+  IL_013A: ldstr        ""
+  IL_013F: stloc.s      V_12
+  IL_0141: ldarg.0      
+  IL_0142: stloc.s      V_31
+  IL_0144: ldc.i4.0     
+  IL_0145: stloc.s      V_32
+  IL_0147: br           IL_025E
+  IL_014C: ldloc.s      V_31
+  IL_014E: ldloc.s      V_32
+  IL_0150: ldelem.ref   
+  IL_0151: stloc.s      V_13
+  IL_0153: ldloc.s      V_13
+  IL_0155: ldstr        "-wait"
+  IL_015A: ldc.i4.1     
+  IL_015B: call         String::Compare
+  IL_0160: brtrue.s     IL_0169
+  IL_0162: ldc.i4.1     
+  IL_0163: stloc.1      
+  IL_0164: br           IL_0252
+  IL_0169: ldloc.s      V_13
+  IL_016B: ldstr        "-extract"
+  IL_0170: ldc.i4.3     
+  IL_0171: callvirt     String::StartsWith
+  IL_0176: brfalse.s    IL_01D9
+  IL_0178: ldloc.s      V_13
+  IL_017A: ldc.i4.1     
+  IL_017B: newarr       System.String
+  IL_0180: stloc.s      V_33
+  IL_0182: ldloc.s      V_33
+  IL_0184: ldc.i4.0     
+  IL_0185: ldstr        ":"
+  IL_018A: stelem.ref   
+  IL_018B: ldloc.s      V_33
+  IL_018D: ldc.i4.2     
+  IL_018E: ldc.i4.1     
+  IL_018F: callvirt     String::Split
+  IL_0194: stloc.s      V_14
+  IL_0196: ldloc.s      V_14
+  IL_0198: ldlen        
+  IL_0199: conv.i4      
+  IL_019A: ldc.i4.2     
+  IL_019B: beq.s        IL_01BD
+  IL_019D: ldstr        "If you specify the -extract option you need to add a file for extraction in this way
+   -extract:"<filename>""
+  IL_01A2: call         AppDomain::get_CurrentDomain
+  IL_01A7: callvirt     AppDomain::get_FriendlyName
+  IL_01AC: ldc.i4.0     
+  IL_01AD: ldc.i4.s     16
+  IL_01AF: call         MessageBox::Show
+  IL_01B4: pop          
+  IL_01B5: ldc.i4.1     
+  IL_01B6: stloc.s      V_29
+  IL_01B8: leave        IL_061F
+  IL_01BD: ldloc.s      V_14
+  IL_01BF: ldc.i4.1     
+  IL_01C0: ldelem.ref   
+  IL_01C1: ldc.i4.1     
+  IL_01C2: newarr       System.Char
+  IL_01C7: stloc.s      V_34
+  IL_01C9: ldloc.s      V_34
+  IL_01CB: ldc.i4.0     
+  IL_01CC: ldc.i4.s     34
+  IL_01CE: stelem.i2    
+  IL_01CF: ldloc.s      V_34
+  IL_01D1: callvirt     String::Trim
+  IL_01D6: stloc.2      
+  IL_01D7: br.s         IL_0252
+  IL_01D9: ldloc.s      V_13
+  IL_01DB: ldstr        "-end"
+  IL_01E0: ldc.i4.1     
+  IL_01E1: call         String::Compare
+  IL_01E6: brtrue.s     IL_01F0
+  IL_01E8: ldloc.s      V_10
+  IL_01EA: ldc.i4.1     
+  IL_01EB: add          
+  IL_01EC: stloc.s      V_9
+  IL_01EE: br.s         IL_0269
+  IL_01F0: ldloc.s      V_13
+  IL_01F2: ldstr        "-?"
+  IL_01F7: ldc.i4.1     
+  IL_01F8: call         String::Compare
+  IL_01FD: brtrue.s     IL_0204
+  IL_01FF: ldc.i4.1     
+  IL_0200: stloc.s      V_11
+  IL_0202: br.s         IL_0252
+  IL_0204: ldloc.s      V_11
+  IL_0206: brfalse.s    IL_023B
+  IL_0208: ldloc.s      V_13
+  IL_020A: ldstr        "-detailed"
+  IL_020F: ldc.i4.1     
+  IL_0210: call         String::Compare
+  IL_0215: brfalse.s    IL_0235
+  IL_0217: ldloc.s      V_13
+  IL_0219: ldstr        "-examples"
+  IL_021E: ldc.i4.1     
+  IL_021F: call         String::Compare
+  IL_0224: brfalse.s    IL_0235
+  IL_0226: ldloc.s      V_13
+  IL_0228: ldstr        "-full"
+  IL_022D: ldc.i4.1     
+  IL_022E: call         String::Compare
+  IL_0233: brtrue.s     IL_0252
+  IL_0235: ldloc.s      V_13
+  IL_0237: stloc.s      V_12
+  IL_0239: br.s         IL_0252
+  IL_023B: ldloc.s      V_13
+  IL_023D: ldstr        "-debug"
+  IL_0242: ldc.i4.1     
+  IL_0243: call         String::Compare
+  IL_0248: brtrue.s     IL_0252
+  IL_024A: call         Debugger::Launch
+  IL_024F: pop          
+  IL_0250: br.s         IL_0269
+  IL_0252: ldloc.s      V_10
+  IL_0254: ldc.i4.1     
+  IL_0255: add          
+  IL_0256: stloc.s      V_10
+  IL_0258: ldloc.s      V_32
+  IL_025A: ldc.i4.1     
+  IL_025B: add          
+  IL_025C: stloc.s      V_32
+  IL_025E: ldloc.s      V_32
+  IL_0260: ldloc.s      V_31
+  IL_0262: ldlen        
+  IL_0263: conv.i4      
+  IL_0264: blt          IL_014C
+  IL_0269: call         Assembly::GetExecutingAssembly
+  IL_026E: stloc.s      V_15
+  IL_0270: ldloc.s      V_15
+  IL_0272: ldstr        "Delpro.ps1"
+  IL_0277: callvirt     Assembly::GetManifestResourceStream
+  IL_027C: stloc.s      V_16
+  IL_027E: ldloc.s      V_16
+  IL_0280: call         Encoding::get_UTF8
+  IL_0285: newobj       StreamReader::.ctor
+  IL_028A: stloc.s      V_17
+  IL_028C: ldloc.s      V_17
+  IL_028E: callvirt     TextReader::ReadToEnd
+  IL_0293: stloc.s      V_18
+  IL_0295: ldloc.2      
+  IL_0296: call         String::IsNullOrEmpty
+  IL_029B: brtrue.s     IL_02AD
+  IL_029D: ldloc.2      
+  IL_029E: ldloc.s      V_18
+  IL_02A0: call         File::WriteAllText
+  IL_02A5: ldc.i4.0     
+  IL_02A6: stloc.s      V_29
+  IL_02A8: leave        IL_061F
+  IL_02AD: ldloc.s      V_11
+  IL_02AF: brfalse.s    IL_0320
+  IL_02B1: ldloc.s      V_5
+  IL_02B3: ldc.i4.s     9
+  IL_02B5: newarr       System.String
+  IL_02BA: stloc.s      V_35
+  IL_02BC: ldloc.s      V_35
+  IL_02BE: ldc.i4.0     
+  IL_02BF: ldstr        "function "
+  IL_02C4: stelem.ref   
+  IL_02C5: ldloc.s      V_35
+  IL_02C7: ldc.i4.1     
+  IL_02C8: call         AppDomain::get_CurrentDomain
+  IL_02CD: callvirt     AppDomain::get_FriendlyName
+  IL_02D2: stelem.ref   
+  IL_02D3: ldloc.s      V_35
+  IL_02D5: ldc.i4.2     
+  IL_02D6: ldstr        "{"
+  IL_02DB: stelem.ref   
+  IL_02DC: ldloc.s      V_35
+  IL_02DE: ldc.i4.3     
+  IL_02DF: ldloc.s      V_18
+  IL_02E1: stelem.ref   
+  IL_02E2: ldloc.s      V_35
+  IL_02E4: ldc.i4.4     
+  IL_02E5: ldstr        "}; Get-Help "
+  IL_02EA: stelem.ref   
+  IL_02EB: ldloc.s      V_35
+  IL_02ED: ldc.i4.5     
+  IL_02EE: call         AppDomain::get_CurrentDomain
+  IL_02F3: callvirt     AppDomain::get_FriendlyName
+  IL_02F8: stelem.ref   
+  IL_02F9: ldloc.s      V_35
+  IL_02FB: ldc.i4.6     
+  IL_02FC: ldstr        " "
+  IL_0301: stelem.ref   
+  IL_0302: ldloc.s      V_35
+  IL_0304: ldc.i4.7     
+  IL_0305: ldloc.s      V_12
+  IL_0307: stelem.ref   
+  IL_0308: ldloc.s      V_35
+  IL_030A: ldc.i4.8     
+  IL_030B: ldstr        " | Out-String"
+  IL_0310: stelem.ref   
+  IL_0311: ldloc.s      V_35
+  IL_0313: call         String::Concat
+  IL_0318: callvirt     PowerShell::AddScript
+  IL_031D: pop          
+  IL_031E: br.s         IL_032A
+  IL_0320: ldloc.s      V_5
+  IL_0322: ldloc.s      V_18
+  IL_0324: callvirt     PowerShell::AddScript
+  IL_0329: pop          
+  IL_032A: leave.s      IL_0338
+  IL_032C: ldloc.s      V_17
+  IL_032E: brfalse.s    IL_0337
+  IL_0330: ldloc.s      V_17
+  IL_0332: callvirt     IDisposable::Dispose
+  IL_0337: endfinally   
+  IL_0338: leave.s      IL_0346
+  IL_033A: ldloc.s      V_16
+  IL_033C: brfalse.s    IL_0345
+  IL_033E: ldloc.s      V_16
+  IL_0340: callvirt     IDisposable::Dispose
+  IL_0345: endfinally   
+  IL_0346: ldloc.s      V_11
+  IL_0348: brtrue       IL_0545
+  IL_034D: ldnull       
+  IL_034E: stloc.s      V_19
+  IL_0350: ldstr        "^-([^: ]+)[ :]?([^:]*)$"
+  IL_0355: newobj       Regex::.ctor
+  IL_035A: stloc.s      V_20
+  IL_035C: ldloc.s      V_9
+  IL_035E: stloc.s      V_21
+  IL_0360: br           IL_0513
+  IL_0365: ldloc.s      V_20
+  IL_0367: ldarg.0      
+  IL_0368: ldloc.s      V_21
+  IL_036A: ldelem.ref   
+  IL_036B: callvirt     Regex::Match
+  IL_0370: stloc.s      V_22
+  IL_0372: ldloc.s      V_22
+  IL_0374: callvirt     Group::get_Success
+  IL_0379: brfalse      IL_04EA
+  IL_037E: ldloc.s      V_22
+  IL_0380: callvirt     Match::get_Groups
+  IL_0385: callvirt     GroupCollection::get_Count
+  IL_038A: ldc.i4.3     
+  IL_038B: bne.un       IL_04EA
+  IL_0390: ldarg.0      
+  IL_0391: ldloc.s      V_21
+  IL_0393: ldelem.ref   
+  IL_0394: ldloca.s     V_23
+  IL_0396: call         Double::TryParse
+  IL_039B: brtrue       IL_04EA
+  IL_03A0: ldloc.s      V_19
+  IL_03A2: brfalse.s    IL_03AE
+  IL_03A4: ldloc.s      V_5
+  IL_03A6: ldloc.s      V_19
+  IL_03A8: callvirt     PowerShell::AddParameter
+  IL_03AD: pop          
+  IL_03AE: ldloc.s      V_22
+  IL_03B0: callvirt     Match::get_Groups
+  IL_03B5: ldc.i4.2     
+  IL_03B6: callvirt     GroupCollection::get_Item
+  IL_03BB: callvirt     Capture::get_Value
+  IL_03C0: callvirt     String::Trim
+  IL_03C5: ldstr        ""
+  IL_03CA: call         String::op_Equality
+  IL_03CF: brfalse.s    IL_03EA
+  IL_03D1: ldloc.s      V_22
+  IL_03D3: callvirt     Match::get_Groups
+  IL_03D8: ldc.i4.1     
+  IL_03D9: callvirt     GroupCollection::get_Item
+  IL_03DE: callvirt     Capture::get_Value
+  IL_03E3: stloc.s      V_19
+  IL_03E5: br           IL_050D
+  IL_03EA: ldloc.s      V_22
+  IL_03EC: callvirt     Match::get_Groups
+  IL_03F1: ldc.i4.2     
+  IL_03F2: callvirt     GroupCollection::get_Item
+  IL_03F7: callvirt     Capture::get_Value
+  IL_03FC: ldstr        "True"
+  IL_0401: call         String::op_Equality
+  IL_0406: brtrue.s     IL_042B
+  IL_0408: ldloc.s      V_22
+  IL_040A: callvirt     Match::get_Groups
+  IL_040F: ldc.i4.2     
+  IL_0410: callvirt     GroupCollection::get_Item
+  IL_0415: callvirt     Capture::get_Value
+  IL_041A: callvirt     String::ToUpper
+  IL_041F: ldstr        "$TRUE"
+  IL_0424: call         String::op_Equality
+  IL_0429: brfalse.s    IL_0453
+  IL_042B: ldloc.s      V_5
+  IL_042D: ldloc.s      V_22
+  IL_042F: callvirt     Match::get_Groups
+  IL_0434: ldc.i4.1     
+  IL_0435: callvirt     GroupCollection::get_Item
+  IL_043A: callvirt     Capture::get_Value
+  IL_043F: ldc.i4.1     
+  IL_0440: box          System.Boolean
+  IL_0445: callvirt     PowerShell::AddParameter
+  IL_044A: pop          
+  IL_044B: ldnull       
+  IL_044C: stloc.s      V_19
+  IL_044E: br           IL_050D
+  IL_0453: ldloc.s      V_22
+  IL_0455: callvirt     Match::get_Groups
+  IL_045A: ldc.i4.2     
+  IL_045B: callvirt     GroupCollection::get_Item
+  IL_0460: callvirt     Capture::get_Value
+  IL_0465: ldstr        "False"
+  IL_046A: call         String::op_Equality
+  IL_046F: brtrue.s     IL_0494
+  IL_0471: ldloc.s      V_22
+  IL_0473: callvirt     Match::get_Groups
+  IL_0478: ldc.i4.2     
+  IL_0479: callvirt     GroupCollection::get_Item
+  IL_047E: callvirt     Capture::get_Value
+  IL_0483: callvirt     String::ToUpper
+  IL_0488: ldstr        "$FALSE"
+  IL_048D: call         String::op_Equality
+  IL_0492: brfalse.s    IL_04B9
+  IL_0494: ldloc.s      V_5
+  IL_0496: ldloc.s      V_22
+  IL_0498: callvirt     Match::get_Groups
+  IL_049D: ldc.i4.1     
+  IL_049E: callvirt     GroupCollection::get_Item
+  IL_04A3: callvirt     Capture::get_Value
+  IL_04A8: ldc.i4.0     
+  IL_04A9: box          System.Boolean
+  IL_04AE: callvirt     PowerShell::AddParameter
+  IL_04B3: pop          
+  IL_04B4: ldnull       
+  IL_04B5: stloc.s      V_19
+  IL_04B7: br.s         IL_050D
+  IL_04B9: ldloc.s      V_5
+  IL_04BB: ldloc.s      V_22
+  IL_04BD: callvirt     Match::get_Groups
+  IL_04C2: ldc.i4.1     
+  IL_04C3: callvirt     GroupCollection::get_Item
+  IL_04C8: callvirt     Capture::get_Value
+  IL_04CD: ldloc.s      V_22
+  IL_04CF: callvirt     Match::get_Groups
+  IL_04D4: ldc.i4.2     
+  IL_04D5: callvirt     GroupCollection::get_Item
+  IL_04DA: callvirt     Capture::get_Value
+  IL_04DF: callvirt     PowerShell::AddParameter
+  IL_04E4: pop          
+  IL_04E5: ldnull       
+  IL_04E6: stloc.s      V_19
+  IL_04E8: br.s         IL_050D
+  IL_04EA: ldloc.s      V_19
+  IL_04EC: brfalse.s    IL_0501
+  IL_04EE: ldloc.s      V_5
+  IL_04F0: ldloc.s      V_19
+  IL_04F2: ldarg.0      
+  IL_04F3: ldloc.s      V_21
+  IL_04F5: ldelem.ref   
+  IL_04F6: callvirt     PowerShell::AddParameter
+  IL_04FB: pop          
+  IL_04FC: ldnull       
+  IL_04FD: stloc.s      V_19
+  IL_04FF: br.s         IL_050D
+  IL_0501: ldloc.s      V_5
+  IL_0503: ldarg.0      
+  IL_0504: ldloc.s      V_21
+  IL_0506: ldelem.ref   
+  IL_0507: callvirt     PowerShell::AddArgument
+  IL_050C: pop          
+  IL_050D: ldloc.s      V_21
+  IL_050F: ldc.i4.1     
+  IL_0510: add          
+  IL_0511: stloc.s      V_21
+  IL_0513: ldloc.s      V_21
+  IL_0515: ldarg.0      
+  IL_0516: ldlen        
+  IL_0517: conv.i4      
+  IL_0518: blt          IL_0365
+  IL_051D: ldloc.s      V_19
+  IL_051F: brfalse.s    IL_052B
+  IL_0521: ldloc.s      V_5
+  IL_0523: ldloc.s      V_19
+  IL_0525: callvirt     PowerShell::AddParameter
+  IL_052A: pop          
+  IL_052B: ldloc.s      V_5
+  IL_052D: ldstr        "Out-String"
+  IL_0532: callvirt     PowerShell::AddCommand
+  IL_0537: pop          
+  IL_0538: ldloc.s      V_5
+  IL_053A: ldstr        "Stream"
+  IL_053F: callvirt     PowerShell::AddParameter
+  IL_0544: pop          
+  IL_0545: ldloc.s      V_5
+  IL_0547: ldloc.s      V_6
+  IL_0549: ldloc.s      V_8
+  IL_054B: ldnull       
+  IL_054C: ldloc.s      V_27
+  IL_054E: brtrue.s     IL_055F
+  IL_0550: ldloc.s      V_28
+  IL_0552: ldftn        <>c__DisplayClass6::<Main>b__2
+  IL_0558: newobj       AsyncCallback::.ctor
+  IL_055D: stloc.s      V_27
+  IL_055F: ldloc.s      V_27
+  IL_0561: ldnull       
+  IL_0562: callvirt     PowerShell::BeginInvoke
+  IL_0567: pop          
+  IL_0568: ldloc.0      
+  IL_0569: callvirt     MainApp::get_ShouldExit
+  IL_056E: brtrue.s     IL_0580
+  IL_0570: ldloc.s      V_28
+  IL_0572: ldfld        <>c__DisplayClass6::mre
+  IL_0577: ldc.i4.s     100
+  IL_0579: callvirt     WaitHandle::WaitOne
+  IL_057E: brfalse.s    IL_0568
+  IL_0580: ldloc.s      V_5
+  IL_0582: callvirt     PowerShell::Stop
+  IL_0587: ldloc.s      V_5
+  IL_0589: callvirt     PowerShell::get_InvocationStateInfo
+  IL_058E: callvirt     PSInvocationStateInfo::get_State
+  IL_0593: ldc.i4.5     
+  IL_0594: bne.un.s     IL_05B3
+  IL_0596: ldloc.s      V_28
+  IL_0598: ldfld        <>c__DisplayClass6::ui
+  IL_059D: ldloc.s      V_5
+  IL_059F: callvirt     PowerShell::get_InvocationStateInfo
+  IL_05A4: callvirt     PSInvocationStateInfo::get_Reason
+  IL_05A9: callvirt     Exception::get_Message
+  IL_05AE: callvirt     PSHostUserInterface::WriteErrorLine
+  IL_05B3: leave.s      IL_05C1
+  IL_05B5: ldloc.s      V_5
+  IL_05B7: brfalse.s    IL_05C0
+  IL_05B9: ldloc.s      V_5
+  IL_05BB: callvirt     IDisposable::Dispose
+  IL_05C0: endfinally   
+  IL_05C1: ldloc.s      V_4
+  IL_05C3: callvirt     Runspace::Close
+  IL_05C8: leave.s      IL_05D6
+  IL_05CA: ldloc.s      V_4
+  IL_05CC: brfalse.s    IL_05D5
+  IL_05CE: ldloc.s      V_4
+  IL_05D0: callvirt     IDisposable::Dispose
+  IL_05D5: endfinally   
+  IL_05D6: leave.s      IL_0600
+  IL_05D8: stloc.s      V_24
+  IL_05DA: ldstr        "An exception occured: "
+  IL_05DF: ldloc.s      V_24
+  IL_05E1: callvirt     Exception::get_Message
+  IL_05E6: call         String::Concat
+  IL_05EB: call         AppDomain::get_CurrentDomain
+  IL_05F0: callvirt     AppDomain::get_FriendlyName
+  IL_05F5: ldc.i4.0     
+  IL_05F6: ldc.i4.s     16
+  IL_05F8: call         MessageBox::Show
+  IL_05FD: pop          
+  IL_05FE: leave.s      IL_0600
+  IL_0600: ldloc.1      
+  IL_0601: brfalse.s    IL_0618
+  IL_0603: ldstr        "Click OK to exit..."
+  IL_0608: call         AppDomain::get_CurrentDomain
+  IL_060D: callvirt     AppDomain::get_FriendlyName
+  IL_0612: call         MessageBox::Show
+  IL_0617: pop          
+  IL_0618: ldloc.0      
+  IL_0619: callvirt     MainApp::get_ExitCode
+  IL_061E: ret          
+  IL_061F: ldloc.s      V_29
+  IL_0621: ret          
+
+== ModuleNameSpace.MainApp::CurrentDomain_UnhandledException Void CurrentDomain_UnhandledException(System.Object, System.UnhandledExceptionEventArgs)
+  IL_0000: ldstr        "Unhandled exception in "
+  IL_0005: call         AppDomain::get_CurrentDomain
+  IL_000A: callvirt     AppDomain::get_FriendlyName
+  IL_000F: call         String::Concat
+  IL_0014: newobj       Exception::.ctor
+  IL_0019: throw        
+### TYPE ModuleNameSpace.MainApp+<>c__DisplayClass6 (nested)
+
+== ModuleNameSpace.MainApp+<>c__DisplayClass6::<Main>b__0 Void <Main>b__0(System.Object, System.Management.Automation.DataAddedEventArgs)
+  IL_0000: ldarg.0      
+  IL_0001: ldfld        <>c__DisplayClass6::ui
+  IL_0006: ldarg.1      
+  IL_0007: castclass    System.Management.Automation.PSDataCollection`1[[System.Management.Automation.ErrorRecord, System.Management.Automation, Version=3.0.0.0, Culture=neutral, PublicKeyToken=31bf3856ad364e35]]
+  IL_000C: ldarg.2      
+  IL_000D: callvirt     DataAddedEventArgs::get_Index
+  IL_0012: callvirt     PSDataCollection`1::get_Item
+  IL_0017: callvirt     ErrorRecord::get_Exception
+  IL_001C: callvirt     Exception::get_Message
+  IL_0021: callvirt     PSHostUserInterface::WriteErrorLine
+  IL_0026: ret          
+
+== ModuleNameSpace.MainApp+<>c__DisplayClass6::<Main>b__1 Void <Main>b__1(System.Object, System.Management.Automation.DataAddedEventArgs)
+  IL_0000: ldarg.0      
+  IL_0001: ldfld        <>c__DisplayClass6::ui
+  IL_0006: ldarg.1      
+  IL_0007: castclass    System.Management.Automation.PSDataCollection`1[[System.Management.Automation.PSObject, System.Management.Automation, Version=3.0.0.0, Culture=neutral, PublicKeyToken=31bf3856ad364e35]]
+  IL_000C: ldarg.2      
+  IL_000D: callvirt     DataAddedEventArgs::get_Index
+  IL_0012: callvirt     PSDataCollection`1::get_Item
+  IL_0017: callvirt     Object::ToString
+  IL_001C: callvirt     PSHostUserInterface::WriteLine
+  IL_0021: ret          
+
+== ModuleNameSpace.MainApp+<>c__DisplayClass6::<Main>b__2 Void <Main>b__2(System.IAsyncResult)
+  IL_0000: ldarg.1      
+  IL_0001: callvirt     IAsyncResult::get_IsCompleted
+  IL_0006: brfalse.s    IL_0014
+  IL_0008: ldarg.0      
+  IL_0009: ldfld        <>c__DisplayClass6::mre
+  IL_000E: callvirt     EventWaitHandle::Set
+  IL_0013: pop          
+  IL_0014: ret          
+### TYPE ModuleNameSpace.MainApp+<>c__DisplayClass6 (nested)
+
+== ModuleNameSpace.MainApp+<>c__DisplayClass6::<Main>b__0 Void <Main>b__0(System.Object, System.Management.Automation.DataAddedEventArgs)
+  IL_0000: ldarg.0      
+  IL_0001: ldfld        <>c__DisplayClass6::ui
+  IL_0006: ldarg.1      
+  IL_0007: castclass    System.Management.Automation.PSDataCollection`1[[System.Management.Automation.ErrorRecord, System.Management.Automation, Version=3.0.0.0, Culture=neutral, PublicKeyToken=31bf3856ad364e35]]
+  IL_000C: ldarg.2      
+  IL_000D: callvirt     DataAddedEventArgs::get_Index
+  IL_0012: callvirt     PSDataCollection`1::get_Item
+  IL_0017: callvirt     ErrorRecord::get_Exception
+  IL_001C: callvirt     Exception::get_Message
+  IL_0021: callvirt     PSHostUserInterface::WriteErrorLine
+  IL_0026: ret          
+
+== ModuleNameSpace.MainApp+<>c__DisplayClass6::<Main>b__1 Void <Main>b__1(System.Object, System.Management.Automation.DataAddedEventArgs)
+  IL_0000: ldarg.0      
+  IL_0001: ldfld        <>c__DisplayClass6::ui
+  IL_0006: ldarg.1      
+  IL_0007: castclass    System.Management.Automation.PSDataCollection`1[[System.Management.Automation.PSObject, System.Management.Automation, Version=3.0.0.0, Culture=neutral, PublicKeyToken=31bf3856ad364e35]]
+  IL_000C: ldarg.2      
+  IL_000D: callvirt     DataAddedEventArgs::get_Index
+  IL_0012: callvirt     PSDataCollection`1::get_Item
+  IL_0017: callvirt     Object::ToString
+  IL_001C: callvirt     PSHostUserInterface::WriteLine
+  IL_0021: ret          
+
+== ModuleNameSpace.MainApp+<>c__DisplayClass6::<Main>b__2 Void <Main>b__2(System.IAsyncResult)
+  IL_0000: ldarg.1      
+  IL_0001: callvirt     IAsyncResult::get_IsCompleted
+  IL_0006: brfalse.s    IL_0014
+  IL_0008: ldarg.0      
+  IL_0009: ldfld        <>c__DisplayClass6::mre
+  IL_000E: callvirt     EventWaitHandle::Set
+  IL_0013: pop          
+  IL_0014: ret          
