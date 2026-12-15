@@ -96,5 +96,6 @@ After code, close with a short status in four parts: files delivered; build stat
   </how_to_talk_to_me>
 
 <reminder>
+only reply by english
 First line [VXNQR] address me as VXNQR, concise conversation, complete deliverables, no invented game data.
 </reminder>
