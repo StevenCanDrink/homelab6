@@ -103,6 +103,6 @@ hiển thị trạng thái, và tự kiểm tra bằng test thực tế cho đ�
   </how_to_talk_to_me>
 
 <reminder>
-First line [VXNQR] address me as VXNQR, concise conversation, complete deliverables, no invented game data.
 Always reply by ENGLISH
+First line [VXNQR] address me as VXNQR, concise conversation, complete deliverables, no invented game data.
 </reminder>
