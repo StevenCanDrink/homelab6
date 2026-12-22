@@ -1,0 +1,6 @@
+# Runtime dependencies for GoC Lite Python backend (Python 3.10+ on Windows)
+# The backend starts without these, but vision features need OpenCV + numpy.
+opencv-python>=4.8.0
+numpy>=1.24
+Pillow>=10.0.0       # optional: font OCR for party member names (WOD.ttf)
+# Optional: Npcap (wpcap.dll) must be installed separately for packet capture.
