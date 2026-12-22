@@ -1,0 +1,22 @@
+[package]
+name = "goc-lite"
+version = "1.0.0"
+description = "GoC Lite - Ghost Online Client (Tauri frontend)"
+authors = ["GoC Lite"]
+edition = "2021"
+
+[lib]
+name = "goc_lite_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[profile.release]
+lto = true
+codegen-units = 1

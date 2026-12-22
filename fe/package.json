@@ -1,0 +1,14 @@
+{
+  "name": "goc-lite-fe",
+  "private": true,
+  "version": "1.0.0",
+  "description": "GoC Lite desktop frontend (Tauri shell for the Python backend)",
+  "scripts": {
+    "tauri": "tauri",
+    "dev": "tauri dev",
+    "build": "tauri build"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.0.0"
+  }
+}
