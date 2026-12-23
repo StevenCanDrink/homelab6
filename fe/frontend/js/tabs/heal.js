@@ -9,16 +9,19 @@ export default {
     <div class="stack">
       <div class="grid cols-2">
         ${group("Hồi máu (HP Heal)", `
-          <div class="grid cols-2" style="gap:8px">
+          <div class="grid cols-3" style="gap:8px">
             ${check("bot", "heal", "hp_heal1_enabled", "Bật HP Heal 1")}
-            ${check("bot", "heal", "hp_heal2_enabled", "Bật HP Heal 2 (ưu tiên cao hơn)")}
+            ${check("bot", "heal", "hp_heal2_enabled", "Bật HP Heal 2")}
+            ${check("bot", "heal", "hp_heal3_enabled", "Bật HP Heal 3 (ưu tiên khi cùng ngưỡng)")}
           </div>
           <div class="form-grid" style="margin-top:10px">
             ${keyField("bot", "heal", "hp_heal1_keycode", "Phím HP 1", "Mặc định PageUp (33)")}
             ${num("bot", "heal", "hp_heal1_trigger", "Ngưỡng HP 1 (%)", { step: 0.5, min: 0, max: 100 })}
             ${keyField("bot", "heal", "hp_heal2_keycode", "Phím HP 2", "Mặc định Home (36)")}
             ${num("bot", "heal", "hp_heal2_trigger", "Ngưỡng HP 2 (%)", { step: 0.5, min: 0, max: 100 })}
-          </div>`, "Tự bấm phím hồi máu khi HP <= ngưỡng")}
+            ${keyField("bot", "heal", "hp_heal3_keycode", "Phím HP 3", "Bấm để gán phím hồi máu thứ 3")}
+            ${num("bot", "heal", "hp_heal3_trigger", "Ngưỡng HP 3 (%)", { step: 0.5, min: 0, max: 100 })}
+          </div>`, "Tự bấm phím hồi máu khi HP <= ngưỡng; ngưỡng thấp hơn được ưu tiên, cùng ngưỡng thì ưu tiên slot số cao hơn (HP Heal 3)")}
 
         ${group("Hồi Mana (MP Heal)", `
           <div class="grid cols-3" style="gap:8px">

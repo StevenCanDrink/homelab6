@@ -18,7 +18,7 @@ export default {
           </div>
           <label class="check-row" style="margin-bottom:10px">
             <input type="checkbox" data-bind="config.bot.chat.chat_enabled" data-cfg-endpoint="bot" data-cfg-group="chat" data-cfg-key="chat_enabled" data-cfg-type="bool" />
-            <span><div class="check-title">Bật chat tự động</div><div class="check-hint">Cho phép gửi tin nhắn theo cấu hình bên dưới</div></span>
+            <span><div class="check-title">Bật chat tự động</div><div class="check-hint">Khi Start bot, các tin nhắn đang bật bên dưới được gửi ngay; nếu bật "Lặp lại" sẽ gửi lại mỗi "Delay" giây</div></span>
           </label>
           <div id="chat-templates" class="stack" style="gap:10px"></div>
         </div>
@@ -186,7 +186,7 @@ export default {
               </div>
               <div class="row">
                 <input class="input" style="flex:1;min-width:180px" data-msg-field="message" data-index="${i}" value="${esc(m.message)}" placeholder="Nội dung tin nhắn" />
-                <div class="field" style="width:120px"><input class="input" type="number" data-msg-field="delay" data-index="${i}" data-integer="1" value="${Number(m.delay) || 0}" title="Delay (giây)" /></div>
+                <div class="field" style="width:120px"><input class="input" type="number" data-msg-field="delay" data-index="${i}" data-integer="1" value="${Number(m.delay) || 0}" title="Delay giữa các lần lặp lại (giây)" /></div>
                 <span class="muted small">giây</span>
               </div>
             </div>`

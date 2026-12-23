@@ -110,6 +110,9 @@ Token được lưu vào `localStorage` của trình duyệt sau lần đầu tr
 - **Tìm quái / tuần tra** ở tab Tọa độ: checkbox "Bật tìm quái / tuần tra theo waypoints (Patrol)";
   nút "Kích hoạt danh sách đang chọn" cũng tự bật chế độ này. Khi Start bot, backend tự bật packet
   capture và tự focus cửa sổ game.
+- **Skill giữ khoảng cách** ở tab Tấn công (trong card Skills): bật/tắt, gán phím, CD, thời gian đứng yên xả skill (mặc định 6s) và hướng xài skill (hướng vào quái vật / hướng ngược lại quái vật). Skill giữ khoảng cách chỉ dùng khi nhân vật ra ngoài vùng hoạt động: bot dừng lại, quay mặt ngược hướng cần đi để vào vùng (hướng ra ngoài) rồi dùng skill ngay khi hết countdown để skill đưa nhân vật vào lại vùng; sau đó đứng yên xả skill 6s theo hướng đã chọn.
+- **Chat** ở tab Chat: bật "Bật chat tự động" + thêm template đang bật (nội dung, Delay giây, Lặp lại, Chỉ khi chưa có party) — khi Start bot tin nhắn đầu được gõ trực tiếp vào game (không dùng clipboard), tin `Lặp lại` gửi lại mỗi Delay giây; Chat Queue thủ công vẫn hoạt động song song.
+- **Thứ tự khi Start (F10)**: auto chat → buff → vào vùng hoạt động (hoặc dùng skill giữ khoảng cách nếu đang ngoài vùng) → xả skill/đánh quái. Trong lúc chờ auto chat/buff, Combat/Patrol/Loot tạm dừng (`Waiting For Auto Chat` / `Waiting For Buff`).
 - **Đánh thường & nhảy** ở tab Tấn công: checkbox "Đánh thường" (`enable_normal_attack`, mặc định
   tắt — chỉ xả skill theo cooldown; cooldown runtime được rút gọn 3.5 lần so với cấu hình để xả skill
   nhanh hơn, vẫn giữ đúng thứ tự skill) và "Cho phép nhảy" (`enable_jump`, mặc định tắt — nhân vật chỉ đi
@@ -137,7 +140,9 @@ Token được lưu vào `localStorage` của trình duyệt sau lần đầu tr
   game mất focus sẽ tự focus lại sau ~1s (bỏ qua khi bạn đang bấm trong cửa sổ GoC Lite).
 - **Thu nhỏ / hiện lại FE theo trạng thái auto (F10)**: khi bot bắt đầu chạy (treo auto) cửa sổ
   GoC Lite tự thu nhỏ xuống taskbar để lộ cửa sổ game; khi bot dừng (F10 hoặc API stop) cửa sổ tự
-  hiện lại đầy đủ và được đưa lên trước. Thực hiện bằng 2 command Tauri `minimize_main_window` /
+  hiện lại đầy đủ nhưng **nằm sau cửa sổ game** (`ShowWindow(SW_SHOWNOACTIVATE)` +
+  `SetWindowPos` đặt ngay dưới HWND game đang foreground, fallback tìm cửa sổ `GhostOnlineVTC`)
+  và **không cướp focus** khỏi game. Thực hiện bằng 2 command Tauri `minimize_main_window` /
   `restore_main_window`; frontend theo dõi `bot_running` từ snapshot SSE.
 - **Sửa lỗi bản đồ/vùng hoạt động tự load lại**: tab Tổng quan chỉ gửi 1 request lấy metadata/ảnh map
   tại một thời điểm, không còn bị SSE snapshot (5 lần/s) tạo request trùng huỷ request cũ khiến map

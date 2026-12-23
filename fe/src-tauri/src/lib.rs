@@ -25,12 +25,29 @@
 //! Buff skills are re-applied on every Start and cast one at a time (spaced
 //! 0.45s) while Combat yields the casting slot so buff keys are not dropped.
 //! Target selection has a single Smart mode: within +/-smart_x_threshold
-//! (default 100px) the side with more monsters wins and the character turns
-//! to face that side (releasing a lock if the majority side flips).  The
+//! (default 100px) the side with more WALKING (ground) monsters wins and the
+//! character turns to face that side (releasing a lock if the majority side
+//! flips); flying monsters do not count for the side decision.  The
 //! position is saved on Start and the bot returns there if it leaves the
 //! working area (with a no-progress watchdog so it never freezes outside).
 //! The topbar has a packet-capture start/stop button left of Save config
-//! with its live capture status shown underneath.
+//! with its live capture status shown underneath.  The Heal tab exposes
+//! three HP Heal slots (1/2/3) and three MP Heal slots (1/2/3).  When the
+//! character is outside the working area on Start, the saved initial point
+//! is the working-area centre snapped to a standable terrain surface.  On
+//! F10 stop the restored config window is placed behind the game window
+//! without stealing focus.  The keep-distance skill is used only when the
+//! character is outside the working area: face away from the area (opposite
+//! the direction needed to re-enter), cast the skill when its countdown is
+//! ready; if the cast does not actually move the character (checked after a
+//! 0.8s grace window) fall back to normal walking/pathfinding return so it
+//! never gets stuck outside; once inside it keeps returning to the saved
+//! Start / working-area centre point before attacking, then stays still and
+//! spams attack skills for 6s.  The return skill cast waits 0.25s after the
+//! last buff cast so the game does not drop it in the same tick as a buff.  Auto-chat sends enabled templates on Start/repeat
+//! delay and types characters directly (Enter, backspaces, per-key typing,
+//! Enter) because the game ignores clipboard paste.  Startup order is
+//! auto chat -> buff -> return into working area -> cast attack skills.
 
 use std::io::{BufRead, BufReader};
 use std::path::PathBuf;
@@ -190,13 +207,80 @@ fn minimize_main_window(app: tauri::AppHandle) {
     }
 }
 
+#[cfg(windows)]
+fn restore_window_behind_game(window: &tauri::WebviewWindow) {
+    use std::ffi::c_void;
+
+    #[link(name = "user32")]
+    extern "system" {
+        fn GetForegroundWindow() -> *mut c_void;
+        fn FindWindowW(class_name: *const u16, window_name: *const u16) -> *mut c_void;
+        fn ShowWindow(hwnd: *mut c_void, cmd_show: i32) -> i32;
+        fn SetWindowPos(hwnd: *mut c_void, insert_after: *mut c_void,
+                        x: i32, y: i32, cx: i32, cy: i32, flags: u32) -> i32;
+        fn SetForegroundWindow(hwnd: *mut c_void) -> i32;
+    }
+
+    const SW_SHOWNOACTIVATE: i32 = 4;
+    const SWP_NOSIZE: u32 = 0x0001;
+    const SWP_NOMOVE: u32 = 0x0002;
+    const SWP_NOACTIVATE: u32 = 0x0010;
+    const SWP_NOOWNERZORDER: u32 = 0x0200;
+    const HWND_BOTTOM: *mut c_void = 1 as *mut c_void;
+
+    let Ok(hwnd) = window.hwnd() else { return; };
+    let fe = hwnd.0;
+    unsafe {
+        let fg = GetForegroundWindow();
+        let mut game = if !fg.is_null() && fg != fe {
+            fg
+        } else {
+            std::ptr::null_mut()
+        };
+        if game.is_null() {
+            // F10 while the config window itself is foreground (or when the
+            // game was not the foreground window): find Ghost Online by title.
+            let title: Vec<u16> = "GhostOnlineVTC\0".encode_utf16().collect();
+            let found = FindWindowW(std::ptr::null(), title.as_ptr());
+            if !found.is_null() && found != fe {
+                game = found;
+            }
+        }
+        // Restore/show without activating so focus stays on the game.
+        ShowWindow(fe, SW_SHOWNOACTIVATE);
+        // Place the config window directly behind the game window (or behind
+        // everything when no game window is found), still without activating.
+        let insert_after = if game.is_null() { HWND_BOTTOM } else { game };
+        SetWindowPos(
+            fe,
+            insert_after,
+            0,
+            0,
+            0,
+            0,
+            SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOOWNERZORDER,
+        );
+        // If a Windows quirk activated the config window, give focus back.
+        if !game.is_null() && GetForegroundWindow() == fe {
+            SetForegroundWindow(game);
+        }
+    }
+}
+
 #[tauri::command]
 fn restore_main_window(app: tauri::AppHandle) {
-    // F10/stop auto: hiện lại FE đầy đủ và đưa lên trước.
+    // F10/stop auto: hiện lại FE đầy đủ nhưng nằm SAU cửa sổ game và không
+    // cướp focus (người chơi tiếp tục điều khiển game bình thường).
     if let Some(window) = app.get_webview_window("main") {
-        let _ = window.unminimize();
-        let _ = window.show();
-        let _ = window.set_focus();
+        #[cfg(windows)]
+        {
+            restore_window_behind_game(&window);
+        }
+        #[cfg(not(windows))]
+        {
+            let _ = window.unminimize();
+            let _ = window.show();
+        }
     }
 }
 

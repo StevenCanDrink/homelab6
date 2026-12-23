@@ -101,6 +101,22 @@ export default {
           <div class="table-wrap" style="overflow-x:auto"><table class="tbl"><thead>
             <tr><th>#</th><th>Bật</th><th>Phím</th><th>KeyCode</th><th>CD(s)</th><th>AOE X/Y</th><th>Hits</th><th>Targets</th><th></th></tr>
           </thead><tbody id="skills-body"></tbody></table></div>
+          <div style="margin-top:12px;padding:10px;border:1px solid var(--border-soft);border-radius:10px;background:rgba(255,255,255,0.015)">
+            <div class="row" style="margin-bottom:8px;align-items:center;gap:10px;flex-wrap:wrap">
+              <strong>Skill giữ khoảng cách</strong>
+              ${check("bot", "bot", "keep_distance_enabled", "Bật skill giữ khoảng cách", "Tick để bật / bỏ tick để tắt")}
+            </div>
+            <div class="form-grid">
+              ${keyField("bot", "bot", "keep_distance_keycode", "Phím skill giữ khoảng cách", "Bấm để gán phím skill giữ khoảng cách")}
+              ${num("bot", "bot", "keep_distance_cooldown", "CD skill giữ khoảng cách (s)", { step: 0.5, min: 0, hint: "Thời gian hồi trước khi dùng lại skill giữ khoảng cách" })}
+              ${num("bot", "bot", "keep_distance_hold", "Thời gian đứng yên xả skill (s)", { step: 0.5, min: 0, hint: "Mặc định 6 giây — không di chuyển/lùi/nhảy" })}
+              ${select("bot", "bot", "keep_distance_facing", "Hướng xài skill (lúc xả skill 6s)", [
+                ["toward", "Hướng vào quái vật"],
+                ["away", "Hướng ngược lại quái vật"],
+              ], { hint: "Hướng quay mặt của các skill tấn công trong thời gian đứng yên sau khi dùng skill giữ khoảng cách" })}
+            </div>
+            <div class="hint">Skill giữ khoảng cách chỉ dùng khi nhân vật ra ngoài vùng hoạt động: bot dừng lại, tự quay mặt ngược hướng cần đi để vào vùng (hướng ra ngoài) rồi dùng skill khi hết countdown, để skill đưa nhân vật vào lại vùng hoạt động. Sau khi dùng, đứng yên xả skill liên tục trong thời gian trên (mặc định 6s), không di chuyển/lùi/nhảy.</div>
+          </div>
         </div>
         <div class="card">
           <div class="card-title"><h3>Buff Skills</h3><button class="btn sm" data-add-buff>+ Thêm Buff</button></div>

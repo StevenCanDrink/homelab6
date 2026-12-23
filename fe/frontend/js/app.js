@@ -102,7 +102,7 @@ function syncWindowWithBot(running) {
     // Đang treo auto: thu nhỏ FE xuống taskbar để lộ cửa sổ game.
     tauriInvoke("minimize_main_window");
   } else if (wasRunning === true) {
-    // Dừng auto (F10): hiện lại FE đầy đủ.
+    // Dừng auto (F10): hiện lại FE đầy đủ nhưng nằm sau cửa sổ game, không cướp focus.
     tauriInvoke("restore_main_window");
   }
 }
