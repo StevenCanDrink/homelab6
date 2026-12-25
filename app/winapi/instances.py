@@ -199,19 +199,19 @@ def cleanup_stale_backends(logger: logging.Logger | None = None,
         if pid == os.getpid():
             continue
         lg.warning(
-            "[Instances] Phát hiện backend GoC Lite cũ PID=%d (port %s) — đang tắt "
-            "để tránh trùng hotkey F8-F12 và điều khiển game",
+            "[Instances] Detected old GoC Lite backend PID=%d (port %s) — shutting down "
+            "to avoid duplicate F8-F12 hotkeys and game control",
             pid, item.get("port"))
         if _terminate_pid(pid):
             killed.append(pid)
         else:
-            lg.warning("[Instances] Không tắt được backend cũ PID=%d "
-                       "(có thể chạy quyền Administrator khác)", pid)
+            lg.warning("[Instances] Could not terminate old backend PID=%d "
+                       "(may be running as another Administrator)", pid)
     if killed:
         deadline = time.monotonic() + max(0.0, timeout)
         while time.monotonic() < deadline:
             if not any(u.process_alive(pid) for pid in killed):
                 break
             time.sleep(0.05)
-        lg.info("[Instances] Đã tắt backend cũ: %s", ", ".join(str(p) for p in killed))
+        lg.info("[Instances] Terminated old backend: %s", ", ".join(str(p) for p in killed))
     return killed

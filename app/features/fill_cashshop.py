@@ -112,23 +112,23 @@ class FillCashShopHpFeature(VisionFeature):
         if coord.is_critical_mode_active() or coord.is_captcha_pending() or coord.is_captcha_inputting():
             return False
         if coord.is_item_management_active() or coord.is_quick_quest_active():
-            self.log.info("[FillCashShopHpFeature] Feature khac dang chay, bo qua dot fill nay.")
+            self.log.info("[FillCashShopHpFeature] Another feature is running, skipping this fill cycle.")
             return False
         if not coord.request_action(FeaturePriority.FILL_CASH_SHOP, self.feature_name, wait=0.5):
-            self.log.info("[FillCashShopHpFeature] RequestAction bi tu choi do feature khac dang chiem quyen.")
+            self.log.info("[FillCashShopHpFeature] RequestAction rejected because another feature holds priority.")
             return False
         self.set_status("running")
         ok = False
         try:
-            self.log.info("[FillCashShopHpFeature] Tien hanh fill %s Cash Shop...", kind.upper())
-            self.log.info("[FillCashShopHpFeature] Dong cac dialog dang mo...")
+            self.log.info("[FillCashShopHpFeature] Starting %s Cash Shop fill...", kind.upper())
+            self.log.info("[FillCashShopHpFeature] Closing open dialogs...")
             self.close_all_dialogs()
             if not self.inv.open_inventory():
-                self.log.info("[FillCashShopHpFeature] Khong tim thay cua so inventory.")
+                self.log.info("[FillCashShopHpFeature] Inventory window not found.")
                 return False
-            self.log.info("[FillCashShopHpFeature] Tien hanh fill %s Cash Shop...", kind.upper())
+            self.log.info("[FillCashShopHpFeature] Starting %s Cash Shop fill...", kind.upper())
             if not self.inv.select_tab("spend"):
-                self.log.info("[FillCashShopHpFeature] Khong tim thay vat pham fill cho shop %s trong tab spend.", kind.upper())
+                self.log.info("[FillCashShopHpFeature] Fill item for %s shop not found in spend tab.", kind.upper())
                 return False
             items = self._items_for(kind)
             trigger = float(self.ctx.config.bot.heal.get(f"fill_cash_shop_{kind}_trigger", 50.0))
@@ -145,11 +145,11 @@ class FillCashShopHpFeature(VisionFeature):
                         break
                     tmpl = resolve_item_template(item)
                     if tmpl is None:
-                        self.log.info("[FillCashShopHpFeature] Khong tim thay anh template cho item %s", item)
+                        self.log.info("[FillCashShopHpFeature] Template image not found for item %s", item)
                         continue
                     m = self.inv.find_item_by_template(tmpl, scroll=True)
                     if m is None:
-                        self.log.info("[FillCashShopHpFeature] Khong tim thay binh shop %s trong tab spend.", item)
+                        self.log.info("[FillCashShopHpFeature] Shop potion %s not found in spend tab.", item)
                         continue
                     self.ctx.input.mouse_click(*m.center, button="right")
                     time.sleep(0.25)

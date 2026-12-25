@@ -130,7 +130,7 @@ class ShoppingFeature(VisionFeature):
         if hp_qty <= 0 and mp_qty <= 0:
             self.log.info("[Shopping] No quantities configured.")
             return False
-        self.log.info("[Shopping] StartShopping: Bắt đầu quy trình...")
+        self.log.info("[Shopping] StartShopping: Starting procedure...")
         # optional SafePlace movement
         if bool(cfg.get("shopping_use_safe_place", False)):
             if not self._go_to_safe_place():
@@ -138,22 +138,22 @@ class ShoppingFeature(VisionFeature):
                 self._shop_log("StartShopping: Failed to reach SafePlace")
                 return False
         if self._aborted():
-            self.log.info("[Shopping] Stop bot — dừng shopping.")
+            self.log.info("[Shopping] Stop bot — stopping shopping.")
             return False
         # Step 1: shop already open?
-        self.log.info("[Shopping] [Stage 1/6] Kiểm tra shop đang mở sẵn...")
+        self.log.info("[Shopping] [Stage 1/6] Checking if shop is already open...")
         if self.find_template(SHOP_DIALOG) is None:
-            self.log.info("[Shopping] Shop chưa mở → mở inventory.")
+            self.log.info("[Shopping] Shop not open → opening inventory.")
             if not self._open_shop_via_inventory():
                 return False
         else:
-            self.log.info("[Shopping] Shop đang mở sẵn → skip thẳng SelectCategory.")
+            self.log.info("[Shopping] Shop already open → skipping straight to SelectCategory.")
         if self._aborted():
             return False
         # Stage 5: select Consumable / category tab
-        self.log.info("[Shopping] [Stage 5/6] Chọn tab Consumable...")
+        self.log.info("[Shopping] [Stage 5/6] Selecting Consumable tab...")
         if self.find_template(SHOP_CATEGORY) is None:
-            self.log.info("[Shopping] Không chọn được tab Consumable. Dừng.")
+            self.log.info("[Shopping] Could not select Consumable tab. Stopping.")
             return False
         # Stage 6: buy items
         ok_hp = True
@@ -193,35 +193,35 @@ class ShoppingFeature(VisionFeature):
         return False
 
     def _open_shop_via_inventory(self) -> bool:
-        self.log.info("[Shopping] [Stage 2/6] Mở inventory...")
+        self.log.info("[Shopping] [Stage 2/6] Opening inventory...")
         self.close_all_dialogs()
         if not self.inv.open_inventory():
-            self.log.info("[Shopping] Không mở được inventory. Dừng.")
+            self.log.info("[Shopping] Could not open inventory. Stopping.")
             self._shop_log("StartShopping [OpenInven]: Failed to open inventory")
             return False
         if not self.inv.select_tab("other"):
-            self.log.info("[Shopping] Không chuyển được tab 'other'. Dừng.")
+            self.log.info("[Shopping] Could not switch to 'other' tab. Stopping.")
             self._shop_log("StartShopping [OpenInven]: Failed to select tab 'other'")
             return False
-        self.log.info("[Shopping] [Stage 3/6] Tìm item mở shop...")
+        self.log.info("[Shopping] [Stage 3/6] Looking for shop opener item...")
         opener = resolve_item_template(OPENER_TEMPLATE) or OPENER_TEMPLATE
         m = self.inv.find_item_by_template(opener, scroll=True)
         if m is None:
-            self.log.info("[Shopping] Không tìm thấy item mở shop. Dừng.")
+            self.log.info("[Shopping] Shop opener item not found. Stopping.")
             self._shop_log("StartShopping [FindOpener]: Shop opener item not found")
             return False
-        self.log.info("[Shopping] ActionOpenShop: Mở kho + tìm item mở shop...")
+        self.log.info("[Shopping] ActionOpenShop: Opening storage + finding shop opener item...")
         self.ctx.input.mouse_click(*m.center, button="left", double=True)
-        self.log.info("[Shopping] [Stage 4/6] Chờ dialog shop...")
+        self.log.info("[Shopping] [Stage 4/6] Waiting for shop dialog...")
         deadline = time.monotonic() + 2.4
         tries = 0
         while time.monotonic() < deadline and not self._aborted():
             tries += 1
             if self.find_template(SHOP_DIALOG) is not None:
-                self.log.info("[Shopping] Dialog shop xuất hiện sau %d lần chờ.", tries)
+                self.log.info("[Shopping] Shop dialog appeared after %d waits.", tries)
                 return True
             time.sleep(0.2)
-        self.log.info("[Shopping] Dialog shop không xuất hiện sau 2.4s. Dừng.")
+        self.log.info("[Shopping] Shop dialog did not appear after 2.4s. Stopping.")
         self._shop_log("[WaitDialog]: Shop dialog timed out (2.4s)")
         return False
 
@@ -238,7 +238,7 @@ class ShoppingFeature(VisionFeature):
         m = self.find_template(tmpl, screen=screen, threshold=float(self.ctx.config.item.detection.get("item_detection_threshold", 0.4)), roi=roi)
         if m is None:
             self.log.info("BuyAnItem: Item %s not found in shop.", item_id)
-            self.log.info("[Shopping] Không tìm thấy item mở shop (%s) trong kho.", item_id)
+            self.log.info("[Shopping] Shop opener item (%s) not found in inventory.", item_id)
             return False
         self.log.info("[Shopping] Found item %s, clicking at (%d, %d)", item_id, *m.center)
         self.ctx.input.mouse_click(*m.center)

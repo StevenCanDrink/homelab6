@@ -52,6 +52,7 @@ export default {
             ${num("bot", "bot", "smart_x_threshold", "Vùng X thông minh (px)", { min: 0, hint: "Bán kính ngang ±X để đếm quái mỗi bên (mặc định 100)" })}
             ${num("bot", "bot", "min_range", "Khoảng cách tối thiểu", { hint: "Min range tới mục tiêu" })}
             ${num("bot", "bot", "attack_range", "Tầm đánh tối đa", { hint: "Atk Range" })}
+            <div class="hint" style="grid-column:1/-1">Lọc tên quái là tuyệt đối: chỉ đánh đúng loại quái đã chọn trong vùng hoạt động; nếu không có trong vùng thì đứng yên (không đánh loại khác).</div>
             ${num("bot", "bot", "facing_tolerance", "Hạn chế quay người", { hint: "Facing tolerance (độ lệch ngang)" })}
             ${num("bot", "bot", "highest_hit_y", "Highest Hit Y", { hint: "Vị trí cao nhất có thể đánh" })}
             ${num("bot", "bot", "lowest_hit_y", "Lowest Hit Y", { hint: "Vị trí thấp nhất có thể đánh" })}
@@ -115,7 +116,7 @@ export default {
                 ["away", "Hướng ngược lại quái vật"],
               ], { hint: "Hướng quay mặt của các skill tấn công trong thời gian đứng yên sau khi dùng skill giữ khoảng cách" })}
             </div>
-            <div class="hint">Skill giữ khoảng cách chỉ dùng khi nhân vật ra ngoài vùng hoạt động: bot dừng lại, tự quay mặt ngược hướng cần đi để vào vùng (hướng ra ngoài) rồi dùng skill khi hết countdown, để skill đưa nhân vật vào lại vùng hoạt động. Sau khi dùng, đứng yên xả skill liên tục trong thời gian trên (mặc định 6s), không di chuyển/lùi/nhảy.</div>
+            <div class="hint">Tất cả lệnh skill đi qua một hàng đợi FIFO duy nhất: skill tấn công lặp theo chuỗi <b>z → x → c → v → b → z…</b>; skill giữ khoảng cách (N) được chèn vào cùng hàng đợi: đứng gần quái (&lt; Min range) → <b>N hướng vào quái</b> để lùi ra xa; đứng sát mép tường trái → <b>quay trái + N</b>, mép phải → <b>quay phải + N</b>. Skill giữ khoảng cách dùng phím/cooldown riêng, độc lập hoàn toàn với skill tấn công; ưu tiên dùng khi ra ngoài vùng hoạt động, đứng góc map X ±30px sát mép trái/phải hoặc kẹt/góc chết &gt;1s — quay mặt hướng ra ngoài vùng hoạt động rồi dùng N để thoát kẹt map (tránh disconnect). Sau khi dùng vẫn đứng yên xả skill theo hàng đợi trong thời gian trên (mặc định 6s).</div>
           </div>
         </div>
         <div class="card">

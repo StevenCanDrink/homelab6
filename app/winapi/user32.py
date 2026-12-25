@@ -98,6 +98,7 @@ INPUT_MOUSE = 0
 INPUT_KEYBOARD = 1
 KEYEVENTF_EXTENDEDKEY = 0x0001
 KEYEVENTF_KEYUP = 0x0002
+KEYEVENTF_UNICODE = 0x0004
 KEYEVENTF_SCANCODE = 0x0008
 MOUSEEVENTF_MOVE = 0x0001
 MOUSEEVENTF_LEFTDOWN = 0x0002
@@ -231,6 +232,8 @@ if IS_WINDOWS:
     user32.MapVirtualKeyW.restype = ctypes.c_uint
     user32.MapVirtualKeyA.argtypes = [ctypes.c_uint, ctypes.c_uint]
     user32.MapVirtualKeyA.restype = ctypes.c_uint
+    user32.VkKeyScanW.argtypes = [wintypes.WCHAR]
+    user32.VkKeyScanW.restype = ctypes.c_short
     user32.GetAsyncKeyState.argtypes = [ctypes.c_int]
     user32.GetAsyncKeyState.restype = ctypes.c_short
     user32.GetKeyState.argtypes = [ctypes.c_int]

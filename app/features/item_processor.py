@@ -56,7 +56,7 @@ class ItemManagementFeature(VisionFeature):
         interval = max(1, int(self.ctx.config.item.general.get("interval_minutes", 10)))
         if not self.is_enabled():
             self._next_run = time.monotonic() + interval * 60
-            self.log.info("[ItemProcessor] Tắt theo cấu hình (enable_item_management=false) — bỏ qua tự chạy khi Start bot.")
+            self.log.info("[ItemProcessor] Disabled by config (enable_item_management=false) — skipping auto-start when bot starts.")
             return
         self._next_run = time.monotonic() + 3.0
         self.log.info("[ItemProcessor] Starting all features...")
@@ -115,7 +115,7 @@ class ItemManagementFeature(VisionFeature):
 
     def _abort_if_critical(self) -> bool:
         if self._cancel.is_set() or not self.ctx.bot_running:
-            self.log.info("[ItemManagementFeature] Stop bot — dừng xử lý vật phẩm.")
+            self.log.info("[ItemManagementFeature] Stop bot — stopping item processing.")
             return True
         if self.ctx.coordinator.is_critical_mode_active() or self.ctx.coordinator.is_captcha_pending():
             self.log.warning("[ItemManagementFeature] EMERGENCY STOP: Captcha detected!")

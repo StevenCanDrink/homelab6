@@ -92,21 +92,21 @@ class PartyFeature(VisionFeature):
         state = self.ctx.state.get()
         party_ids = {m.name.lower() for m in state.party} | {m.session_id for m in state.party}
         if sender.lower() in party_ids:
-            self.log.info("[CHAT DEBUG] Bỏ qua: %s đã có trong party.", sender)
+            self.log.info("[CHAT DEBUG] Skipping: %s is already in party.", sender)
             return
         if self._party_full():
-            self.log.info("[CHAT DEBUG] Bỏ qua: Party đã đầy (6/6).")
+            self.log.info("[CHAT DEBUG] Skipping: Party is full (6/6).")
             return
         if bool(cfg.get("party_always_leader", False)) and not self._player_is_leader():
-            self.log.info("[CHAT DEBUG] Bỏ qua: Đang trong party nhưng không phải chủ party.")
+            self.log.info("[CHAT DEBUG] Skipping: In a party but not the party leader.")
             return
         if bool(cfg.get("use_blacklist", False)) and sender.lower() in {n.lower() for n in self._names("party_blacklist")}:
-            self.log.info("[CHAT DEBUG] Bỏ qua: %s nằm trong BLACKLIST.", sender)
+            self.log.info("[CHAT DEBUG] Skipping: %s is in the BLACKLIST.", sender)
             return
         if bool(cfg.get("party_by_list", False)):
             whitelist = {n.lower() for n in self._names("party_whitelist")}
             if sender.lower() not in whitelist:
-                self.log.info("[CHAT DEBUG] Bỏ qua: %s không nằm trong WHITELIST (partyByList đang bật).", sender)
+                self.log.info("[CHAT DEBUG] Skipping: %s is not in the WHITELIST (partyByList enabled).", sender)
                 return
         if bool(cfg.get("party_use_priority_list", False)):
             priority = {n.lower() for n in self._names("party_priority_list")}
@@ -115,8 +115,8 @@ class PartyFeature(VisionFeature):
                 if len(state.party) + len(reserved) >= MAX_PARTY_SIZE:
                     self.log.info("[PartyFeature] Skipping invite for %s - slot is reserved for priority members", sender)
                     return
-        self.log.info("[CHAT DEBUG] Phát hiện Magic Word từ %s (đang bật Mời theo danh sách).", sender)
-        self.log.info("[CHAT DEBUG] Magic word HỢP LỆ từ %s. Đã thêm vào hàng đợi mời Party...", sender)
+        self.log.info("[CHAT DEBUG] Magic Word detected from %s (invite-by-list enabled).", sender)
+        self.log.info("[CHAT DEBUG] Valid magic word from %s. Added to party invite queue...", sender)
         with self._queue_lock:
             self._invite_queue.append((sender, time.monotonic()))
 
@@ -162,10 +162,10 @@ class PartyFeature(VisionFeature):
             return
         coord = self.ctx.coordinator
         if coord.is_captcha_pending() or coord.is_captcha_inputting():
-            self.log.debug("[DEBUG DIALOG] Bỏ qua lời mời: Đang giải CAPTCHA (pending/inputting).")
+            self.log.debug("[DEBUG DIALOG] Skipping invite: solving CAPTCHA (pending/inputting).")
             return
         if coord.is_chat_sending():
-            self.log.debug("[DEBUG DIALOG] Đang Chat, không spam phím (Enter sẽ tự nhận party).")
+            self.log.debug("[DEBUG DIALOG] Chat is active, not spamming keys (Enter auto-accepts party).")
             return
         screen = self.capture()
         if screen is None:
@@ -178,7 +178,7 @@ class PartyFeature(VisionFeature):
             return
         self._last_accept_ts = now
         if bool(cfg.get("party_accept_all", False)):
-            self.log.info("[DEBUG DIALOG] TIẾN HÀNH TỰ ĐỘNG NHẬN PARTY từ '?'. (Chấp nhận tất cả: True)")
+            self.log.info("[DEBUG DIALOG] AUTO-ACCEPTING PARTY from '?'. (Accept all: True)")
             self.ctx.input.key_press(0x0D)  # Enter accepts the party invite dialog
             return
         if bool(cfg.get("party_accept_only", "")):
@@ -189,7 +189,7 @@ class PartyFeature(VisionFeature):
             self.ctx.input.mouse_click(*ok.center)
         else:
             self.ctx.input.key_press(0x0D)
-        self.log.info("[DEBUG DIALOG] TIẾN HÀNH TỰ ĐỘNG NHẬN PARTY từ '?'.")
+        self.log.info("[DEBUG DIALOG] AUTO-ACCEPTING PARTY from '?'.")
 
     # -- invite queue -----------------------------------------------------
     def _process_invite_queue(self, now: float) -> None:

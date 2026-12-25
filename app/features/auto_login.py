@@ -337,10 +337,10 @@ class AutoLoginFeature(VisionFeature):
         if screen is not None:
             m = self.find_template("inven/1/dialog_2.png", screen=screen, threshold=0.75)
             if m is not None:
-                self.log.info("[AutoLogin] CheckDisconnect: Phát hiện thông báo 'Connect Error' (Child). Đã bị disconnect!")
+                self.log.info("[AutoLogin] CheckDisconnect: Detected 'Connect Error' (Child) notification. Disconnected!")
                 pids = proc.find_processes(game_proc) if game_proc else []
                 for pid in pids:
-                    self.log.info("[AutoLogin] KillGameProcess: Đang thực thi 'taskkill /F /PID %d'", pid)
+                    self.log.info("[AutoLogin] KillGameProcess: Executing 'taskkill /F /PID %d'", pid)
                     proc.kill_process(pid)
                 return True
         return True

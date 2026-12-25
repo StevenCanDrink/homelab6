@@ -143,7 +143,7 @@ class LiveHudReader(StoppableThread):
             if name and name != state.get().player.name:
                 self._name = name
                 state.update_player(name=name)
-                log.info("[HUD] Nhân vật: %s", name)
+                log.info("[HUD] Character: %s", name)
         hwnd = u.find_window(title)
         if not hwnd:
             return

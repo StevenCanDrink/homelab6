@@ -152,7 +152,7 @@ export default {
       try {
         const res = await ctx.api.post("/api/ingest/goc", { frame: raw });
         const r = (res.results || [])[0] || {};
-        appendNetLog(root, res.ok && r.ok ? `GoC type=${r.type} applied=${r.applied}${r.error ? " error=" + r.error : ""}` : `Lỗi: ${r.error || "frame không hợp lệ"}`, res.ok && r.ok);
+        appendNetLog(root, res.ok && r.ok ? `GoC type=${r.type} applied=${r.applied}${r.error ? " error=" + r.error : ""}` : `Error: ${r.error || "invalid frame"}`, res.ok && r.ok);
         toast(res.ok ? `Đã nạp frame GoC (type ${r.type ?? "?"})` : `Lỗi: ${r.error || "không giải mã được"}`, res.ok ? "ok" : "err");
         if (res.ok) q("sys-goc-hex").value = "";
       } catch (e) {

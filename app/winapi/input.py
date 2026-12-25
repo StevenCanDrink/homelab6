@@ -83,6 +83,7 @@ class InputManager:
         self._chat_mode_callback: Optional[Callable[[Any, Any], bool]] = None
         self._chat_template = None
         self._enable_chat_check = False
+        self._chat_exclusive = False
         self.game_version = 0
 
     # -- lifecycle --------------------------------------------------------
@@ -100,13 +101,43 @@ class InputManager:
     def release_all_keys(self) -> None:
         with self._lock:
             keys = list(self._pressed)
+            self._pressed.clear()
             self._pending_releases.clear()
         for vk in keys:
-            self.key_up(vk)
+            if self.dry_run or not u.IS_WINDOWS:
+                self._record("key_up", vk=vk)
+            else:
+                self._send_key(vk, up=True)
 
     def is_pressed(self, vk: int) -> bool:
         with self._lock:
             return int(vk) in self._pressed
+
+    def is_chat_exclusive(self) -> bool:
+        with self._lock:
+            return self._chat_exclusive
+
+    def begin_chat_exclusive(self) -> None:
+        """Reserve the keyboard for chat typing.
+
+        External skill/movement/attack key presses are refused until
+        ``end_chat_exclusive`` is called; any currently held keys are released
+        atomically so they cannot leak into the chat input box.
+        """
+        with self._lock:
+            self._chat_exclusive = True
+            keys = list(self._pressed)
+            self._pressed.clear()
+            self._pending_releases.clear()
+        for vk in keys:
+            if self.dry_run or not u.IS_WINDOWS:
+                self._record("key_up", vk=vk)
+            else:
+                self._send_key(vk, up=True)
+
+    def end_chat_exclusive(self) -> None:
+        with self._lock:
+            self._chat_exclusive = False
 
     # -- window -----------------------------------------------------------
     @property
@@ -209,21 +240,42 @@ class InputManager:
         sent = u.user32.SendInput(1, ctypes.byref(inp), ctypes.sizeof(u.INPUT))
         return sent == 1
 
-    def key_down(self, vk: int) -> bool:
+    def _raw_key_down(self, vk: int) -> bool:
+        """Send a key-down bypassing the chat-exclusive block (chat typing)."""
         vk = int(vk)
         if vk <= 0:
             return False
         with self._lock:
             if vk in self._pressed:
                 return True
-            self._pressed.add(vk)
+            if self.dry_run or not u.IS_WINDOWS:
+                self._pressed.add(vk)
+                self._record("key_down", vk=vk)
+                return True
+            ok = self._send_key(vk, up=False)
+            if ok:
+                self._pressed.add(vk)
+            else:
+                self.log.debug("SendInput failed for VK 0x%02X", vk)
+            return ok
+
+    def _raw_key_up(self, vk: int) -> bool:
+        vk = int(vk)
+        with self._lock:
+            self._pressed.discard(vk)
         if self.dry_run or not u.IS_WINDOWS:
-            self._record("key_down", vk=vk)
+            self._record("key_up", vk=vk)
             return True
-        ok = self._send_key(vk, up=False)
-        if not ok:
-            self.log.debug("SendInput failed for VK 0x%02X", vk)
-        return ok
+        return self._send_key(vk, up=True)
+
+    def key_down(self, vk: int) -> bool:
+        vk = int(vk)
+        if vk <= 0:
+            return False
+        with self._lock:
+            if self._chat_exclusive:
+                return False
+            return self._raw_key_down(vk)
 
     def key_up(self, vk: int) -> bool:
         vk = int(vk)
@@ -240,15 +292,20 @@ class InputManager:
         vk = int(vk)
         if vk <= 0:
             return False
+        with self._lock:
+            if self._chat_exclusive:
+                return False
         if self._fast_key_enabled():
-            self.key_down(vk)
+            if not self.key_down(vk):
+                return False
             delay = (hold_ms if hold_ms is not None else self._get_random_delay()) / 1000.0
             with self._lock:
                 self._pending_releases.append((time.monotonic() + delay, vk))
             if self._release_loop is None:
                 self.start()
             return True
-        self.key_down(vk)
+        if not self.key_down(vk):
+            return False
         delay_ms = hold_ms if hold_ms is not None else self._get_random_delay()
         time.sleep(max(0.0, delay_ms / 1000.0))
         self.key_up(vk)
@@ -259,7 +316,7 @@ class InputManager:
         self.use_skill(vk)
 
     def use_skill(self, vk: int) -> bool:
-        if self.is_attack_blocked():
+        if self.is_attack_blocked() or self.is_chat_exclusive():
             return False
         return self.key_press(vk)
 
@@ -275,25 +332,156 @@ class InputManager:
     def SendChat(self, text: str) -> None:
         self.send_chat(text)
 
+    def _tap_key(self, vk: int, hold_s: float = 0.045) -> None:
+        """Synchronous key tap for chat typing (bypasses fast-key async release
+        and the chat-exclusive block)."""
+        if vk <= 0:
+            return
+        self._raw_key_down(vk)
+        time.sleep(max(0.005, hold_s))
+        self._raw_key_up(vk)
+
+    def _send_unicode_char(self, ch: str) -> bool:
+        """Fallback for characters not on the current keyboard layout."""
+        if self.dry_run or not u.IS_WINDOWS:
+            return True
+        code = ord(ch)
+        if code <= 0:
+            return False
+        for up in (False, True):
+            inp = u.INPUT()
+            inp.type = u.INPUT_KEYBOARD
+            flags = u.KEYEVENTF_UNICODE | (u.KEYEVENTF_KEYUP if up else 0)
+            inp.ki = u.KEYBDINPUT(wVk=0, wScan=code, dwFlags=flags, time=0, dwExtraInfo=0)
+            u.user32.SendInput(1, ctypes.byref(inp), ctypes.sizeof(u.INPUT))
+        return True
+
+    def _type_char(self, ch: str) -> bool:
+        if ch == " ":
+            self._tap_key(u.VK_SPACE, 0.04)
+            return True
+        if self.dry_run or not u.IS_WINDOWS:
+            return True
+        try:
+            scan = int(u.user32.VkKeyScanW(ch))
+        except Exception:
+            scan = -1
+        if scan == -1:
+            return self._send_unicode_char(ch)
+        vk = scan & 0xFF
+        mods = (scan >> 8) & 0xFF
+        if vk <= 0:
+            return self._send_unicode_char(ch)
+        if mods & 0x06:  # Ctrl/Alt symbol combinations: use Unicode fallback
+            return self._send_unicode_char(ch)
+        if mods & 0x01:
+            self._raw_key_down(u.VK_SHIFT)
+            time.sleep(0.015)
+            self._tap_key(vk, 0.04)
+            self._raw_key_up(u.VK_SHIFT)
+        else:
+            self._tap_key(vk, 0.04)
+        return True
+
+    def _detect_chat_mode(self) -> Optional[bool]:
+        """Return True if chat input is open, False if closed, None unknown."""
+        cb = self._chat_mode_callback
+        if cb is None:
+            return None
+        try:
+            result = cb()
+        except Exception as exc:  # noqa: BLE001
+            self.log.debug("[Chat] chat mode detection error: %s", exc)
+            return None
+        return result if isinstance(result, bool) else None
+
     def send_chat(self, text: str) -> bool:
+        """Type a chat message directly (same approach as original GoC):
+        check/enter chat mode -> clear with backspaces -> type each character
+        -> Enter to send and verify chat mode closed.
+
+        Clipboard Ctrl+V is intentionally not used because Ghost Online's
+        chat input ignores pasted text (so auto-chat appeared to do nothing).
+        Chat mode is verified with the ``dialog_chat_res3`` template so a
+        leftover open input box is not toggled by an extra Enter and typing
+        never falls through to combat hotkeys.
+        """
         if self.dry_run or not u.IS_WINDOWS:
             self._record("send_chat", text=text)
             return True
-        self.key_press(u.VK_RETURN)
-        time.sleep(0.08)
-        ok = u.set_clipboard_text(text)
-        if ok:
-            self.key_down(u.VK_CONTROL)
-            self.key_press(ord("V"))
-            self.key_up(u.VK_CONTROL)
-        else:
+        text = str(text or "")
+        if not text:
+            return False
+        self.begin_chat_exclusive()
+        typed = 0
+        try:
+            # Held movement/attack keys are already released atomically by
+            # begin_chat_exclusive(); let controller threads observe the gate.
+            time.sleep(0.08)
+            use_check = bool(self._enable_chat_check and self._chat_mode_callback is not None)
+            chat_active: Optional[bool] = self._detect_chat_mode() if use_check else None
+            if use_check and chat_active is None:
+                # Detection unavailable (e.g. capture failed) -> legacy path.
+                use_check = False
+            if use_check:
+                retries = 3
+                while chat_active is False and retries > 0:
+                    self.log.info("[Chat] Chat mode inactive — pressing ENTER to open (retry %d)",
+                                  4 - retries)
+                    self._tap_key(u.VK_RETURN, 0.05)
+                    time.sleep(0.25)
+                    chat_active = self._detect_chat_mode()
+                    retries -= 1
+                    if chat_active is None:
+                        use_check = False
+                        break
+                if use_check and not chat_active:
+                    self.log.warning("[Chat] Could not open chat box (chat mode inactive) — aborting send")
+                    self._record("send_chat_abort", text=text, reason="chat_inactive")
+                    return False
+            else:
+                # Legacy/check-disabled path: blind Enter opens chat input.
+                self._tap_key(u.VK_RETURN, 0.05)
+                time.sleep(0.25)
+            time.sleep(0.05)
+            for _ in range(5):            # clear leftover input (original GoC)
+                self._tap_key(u.VK_BACK, 0.05)
+                time.sleep(0.03)
+            time.sleep(0.05)
             for ch in text:
-                vk = ord(ch.upper()) if ch.isalnum() else (u.VK_SPACE if ch == " " else 0)
-                if vk:
-                    self.key_press(vk)
-        time.sleep(0.05)
-        self.key_press(u.VK_RETURN)
-        return True
+                if ch in "\r\n\t":
+                    ch = " "
+                if self._type_char(ch):
+                    typed += 1
+                time.sleep(0.035)
+            time.sleep(0.15)
+            if use_check:
+                # Send and make sure chat input actually closed (retry Enter,
+                # then right-arrow toggle as last resort like original GoC).
+                closed = False
+                retries = 5
+                while retries > 0:
+                    self._tap_key(u.VK_RETURN, 0.05)
+                    time.sleep(0.25)
+                    active = self._detect_chat_mode()
+                    if active is None or active is False:
+                        closed = True
+                        break
+                    self.log.warning("[Chat] Chat mode still active after ENTER — retrying (%d)",
+                                     6 - retries)
+                    retries -= 1
+                if not closed:
+                    self.log.warning("[Chat] Could not exit chat with ENTER — pressing VK_RIGHT")
+                    self._tap_key(u.VK_RIGHT, 0.05)
+                    time.sleep(0.15)
+            else:
+                self._tap_key(u.VK_RETURN, 0.05)
+                time.sleep(0.25)
+            self._record("send_chat", text=text, chars=typed)
+            return typed > 0
+        finally:
+            self.release_all_keys()
+            self.end_chat_exclusive()
 
     # -- movement / action helpers ---------------------------------------
     def _key_cfg(self, name: str, default: int) -> int:
@@ -305,12 +493,12 @@ class InputManager:
         return default
 
     def move_left(self) -> None:
-        if not self.is_movement_blocked():
+        if not self.is_movement_blocked() and not self.is_chat_exclusive():
             self.key_down(MOVE_LEFT_VK)
             self._moving = True
 
     def move_right(self) -> None:
-        if not self.is_movement_blocked():
+        if not self.is_movement_blocked() and not self.is_chat_exclusive():
             self.key_down(MOVE_RIGHT_VK)
             self._moving = True
 
@@ -401,9 +589,9 @@ class InputManager:
     # pressed every ~0.3s while auto runs; if it collides with jump/attack/
     # skill keys the character jumps/casts non-stop and the game flickers).
     _LOOT_PROTECTED_KEYS = (
-        ("key_jump", "Nhảy"),
-        ("key_normal_attack", "Đánh thường"),
-        ("key_fury", "Nộ"),
+        ("key_jump", "Jump"),
+        ("key_normal_attack", "Normal attack"),
+        ("key_fury", "Fury"),
         ("key_pet_action", "Pet action"),
         ("key_start_stop", "Start/Stop"),
         ("key_item_manager", "Item manager"),
@@ -419,7 +607,7 @@ class InputManager:
         if vk <= 0:
             return None
         if vk in (MOVE_LEFT_VK, MOVE_RIGHT_VK, MOVE_UP_VK, MOVE_DOWN_VK):
-            return "phím di chuyển"
+            return "movement key"
         for name, label in self._LOOT_PROTECTED_KEYS:
             if vk == self._key_cfg(name, -1):
                 return label
@@ -437,7 +625,7 @@ class InputManager:
                              "mp_heal1_keycode", "mp_heal2_keycode", "pet_heal_keycode"):
                     code = int(bot.heal.get(slot, 0) or 0)
                     if code == vk and code > 0:
-                        return "phím hồi máu"
+                        return "heal key"
             except Exception:
                 pass
         return None

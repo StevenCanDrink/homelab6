@@ -99,7 +99,9 @@ Token được lưu vào `localStorage` của trình duyệt sau lần đầu tr
   server của game), nạp frame GoC (`/api/ingest/goc`) hoặc raw TCP payload (`/api/ingest/raw`), xem
   thống kê decoder/ingest/live và packet gần nhất.
 - **Live mode**: bật capture trong tab Hệ thống (backend chạy Administrator + Npcap) → quái thật từ
-  TCP `0x0038` (32 slot, tên `Quái #<template>`, HP `—` vì packet không chứa HP), nhân vật từ UDP
+  TCP `0x0038` (slot → spawn entry trong `.prj` của map → template 7 chữ số → tên quái tiếng Việt
+  từ `tb_Worldmap.tbl`; state 2 là quái bay; HP hiện tại `u32@64` nhưng không có max HP nên hiển thị `—`),
+  nhân vật từ UDP
   `0x0027`, map tự nhận diện từ toạ độ quái (terrains khớp `.map`) và hiển thị nền + chấm quái/NV
   ngay trên tab Tổng quan; chết/dịch chuyển map tự cập nhật.
 - **Thông tin nhân vật live** ở tab Tổng quan: Tên/Cấp (từ `data/<slot>_<Name>.oqd` + HUD OCR),
@@ -122,6 +124,8 @@ Token được lưu vào `localStorage` của trình duyệt sau lần đầu tr
   không lấy nhảy đơn làm chính, thất bại tự chuyển `Ctrl + ↑`; quái/nền **phía dưới** ưu tiên
   `Ctrl + ↓` (tụt nền) thay vì đi vòng bậc thang. Có thể đánh khi đang nhảy nếu bật
   `allow_attack_while_jumping`; nếu sau 10s không tới được mục tiêu sẽ tạm bỏ qua mục tiêu đó.
+- **Hồi máu / Biến về (HP Heal)** ở tab Hồi máu: 3 slot HP Heal 1/2/3; **HP Heal 3 là nút Biến về**
+  (`hp_heal3_*`), ưu tiên cao nhất và chỉ bấm đúng 1 lần mỗi phiên Start bot khi HP <= ngưỡng.
 - **Hồi mana (MP Heal)** ở tab Hồi máu: 3 slot độc lập MP Heal 1/2/3 (bật/tắt, phím, ngưỡng %);
   slot có ngưỡng thấp hơn được ưu tiên, cùng ngưỡng thì MP Heal 3 > MP Heal 2 > MP Heal 1.
 - **Khóa map (Lockmap)** ở tab Tấn công: checkbox "Khóa map hiện tại (trở về map cũ)"

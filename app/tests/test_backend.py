@@ -44,6 +44,9 @@ class ConfigTests(unittest.TestCase):
     def test_loads_reference_settings(self) -> None:
         self.assertTrue(self.store.bot.bot["auto_attack"])
         self.assertEqual(self.store.bot.heal["hp_heal1_keycode"], 33)
+        self.assertIn("hp_heal3_keycode", self.store.bot.heal)
+        self.assertIsInstance(self.store.bot.heal["hp_heal3_enabled"], bool)
+        self.assertIn("hp_heal3_trigger", self.store.bot.heal)
         self.assertEqual(self.store.bot.key_config["key_start_stop"], 121)
         self.assertIsInstance(self.store.bot.bot["monster_filter"], int)
         self.assertIsInstance(self.store.bot.bot["enable_normal_attack"], bool)
@@ -76,8 +79,12 @@ class ConfigTests(unittest.TestCase):
     def test_apply_bot_patch_and_roundtrip(self) -> None:
         self.store.apply_bot_patch({
             "bot": {"auto_attack": False, "attack_range": 333, "lazy_mode": True,
-                    "monster_filter": 12116, "target_mode": 1, "smart_x_threshold": 150},
-            "heal": {"hp_heal1_trigger": 42.5},
+                    "monster_filter": 12116, "target_mode": 1, "smart_x_threshold": 150,
+                    "keep_distance_enabled": True, "keep_distance_keycode": 75,
+                    "keep_distance_cooldown": 12, "keep_distance_hold": 6.5,
+                    "keep_distance_facing": "away"},
+            "heal": {"hp_heal1_trigger": 42.5, "hp_heal3_enabled": True,
+                     "hp_heal3_keycode": 37, "hp_heal3_trigger": 25.0},
             "keys": {"key_jump": 0x20},
             "skills": [{"key": "Q", "keycode": 81, "cooldown": 2.5, "enabled": True}],
             "buffs": [{"keycode": 50, "cooldown": 120, "enabled": True}],
@@ -93,7 +100,15 @@ class ConfigTests(unittest.TestCase):
         # legacy mode forced to Smart; smart X threshold persisted
         self.assertEqual(reloaded.bot.bot["target_mode"], 3)
         self.assertEqual(reloaded.bot.bot["smart_x_threshold"], 150.0)
+        self.assertTrue(reloaded.bot.bot["keep_distance_enabled"])
+        self.assertEqual(reloaded.bot.bot["keep_distance_keycode"], 75)
+        self.assertAlmostEqual(reloaded.bot.bot["keep_distance_cooldown"], 12.0)
+        self.assertAlmostEqual(reloaded.bot.bot["keep_distance_hold"], 6.5)
+        self.assertEqual(reloaded.bot.bot["keep_distance_facing"], "away")
         self.assertAlmostEqual(reloaded.bot.heal["hp_heal1_trigger"], 42.5)
+        self.assertTrue(reloaded.bot.heal["hp_heal3_enabled"])
+        self.assertEqual(reloaded.bot.heal["hp_heal3_keycode"], 37)
+        self.assertAlmostEqual(reloaded.bot.heal["hp_heal3_trigger"], 25.0)
         self.assertEqual(reloaded.bot.key_config["key_jump"], 32)
         self.assertEqual(len(reloaded.bot.skills), 1)
         self.assertEqual(reloaded.bot.skills[0]["keycode"], 81)
@@ -336,6 +351,50 @@ class TargetTests(unittest.TestCase):
         near_left = MonsterInfo(id=5, name="near-left", hp=100, max_hp=100, x=490, y=900, monster_type=1)
         near_right = MonsterInfo(id=6, name="near-right", hp=100, max_hp=100, x=520, y=900, monster_type=1)
         self.assertEqual(select_target([near_right, near_left], self.player, self.bot).id, 5)
+
+    def test_smart_side_only_counts_ground_monsters(self) -> None:
+        from app.game.state import MonsterInfo
+        right_ground = MonsterInfo(id=1, name="right-ground", hp=100, max_hp=100,
+                                   x=560, y=900, monster_type=1)
+        fly_left_a = MonsterInfo(id=2, name="fly-a", hp=100, max_hp=100,
+                                 x=440, y=860, is_fly=True, monster_type=1)
+        fly_left_b = MonsterInfo(id=3, name="fly-b", hp=100, max_hp=100,
+                                 x=420, y=860, is_fly=True, monster_type=1)
+        # 2 flying monsters on the left vs 1 walking monster on the right:
+        # flying ones are NOT counted -> right walking side wins.
+        m = select_target([right_ground, fly_left_a, fly_left_b], self.player, self.bot)
+        self.assertEqual(m.id, 1)
+        # Two walking monsters on the left now outnumber the right one ->
+        # left wins using walking counts only.
+        left_ground_a = MonsterInfo(id=4, name="left-ground-a", hp=100, max_hp=100,
+                                    x=450, y=900, monster_type=1)
+        left_ground_b = MonsterInfo(id=5, name="left-ground-b", hp=100, max_hp=100,
+                                    x=430, y=900, monster_type=1)
+        m = select_target([right_ground, fly_left_a, fly_left_b, left_ground_a, left_ground_b],
+                          self.player, self.bot)
+        self.assertEqual(m.id, 4)
+        # Flying monsters remain valid targets when nothing filters them out.
+        m = select_target([fly_left_a], self.player, self.bot)
+        self.assertEqual(m.id, 2)
+
+    def test_smart_prefers_same_height_band_and_strict_monster_filter(self) -> None:
+        from app.game.state import MonsterInfo
+        near_far_y = MonsterInfo(id=1, name="far-y", hp=100, max_hp=100, x=510, y=950, monster_type=1)
+        same_y = MonsterInfo(id=2, name="same-y", hp=100, max_hp=100, x=600, y=905, monster_type=1)
+        # |dy| <= 25 (same height band) is preferred even if slightly farther.
+        m = select_target([near_far_y, same_y], self.player, self.bot)
+        self.assertEqual(m.id, 2)
+        # No monster in +/-25Y band -> falls back to the next closest.
+        far_y = MonsterInfo(id=3, name="far-y2", hp=100, max_hp=100, x=650, y=960, monster_type=1)
+        m = select_target([near_far_y, far_y], self.player, self.bot)
+        self.assertEqual(m.id, 1)
+        # Strict monster-name/type filter: selected type absent from working
+        # area -> no target at all (bot must stand still, no other monsters).
+        other = MonsterInfo(id=4, name="other", hp=100, max_hp=100, x=560, y=900, monster_type=1)
+        bot_filter = dict(self.bot, monster_filter=999)
+        self.assertIsNone(select_target([other], self.player, bot_filter))
+        matching = MonsterInfo(id=5, name="filtered", hp=100, max_hp=100, x=580, y=900, monster_type=999)
+        self.assertEqual(select_target([other, matching], self.player, bot_filter).id, 5)
 
     def test_working_area_filter(self) -> None:
         bot = dict(self.bot, working_min_x=530, working_max_x=600)

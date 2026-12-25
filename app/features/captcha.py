@@ -98,14 +98,14 @@ class CaptchaFeature(VisionFeature):
         map_key = self.ctx.state.get().map_key
         try:
             if self._aborted():
-                self.log.info("[CaptchaFeature] Stop bot — huỷ giải captcha.")
+                self.log.info("[CaptchaFeature] Stop bot — cancelling captcha solve.")
                 return
             # 1. wait for the captcha dialog (5 checks)
             match = None
             screen = None
             for i in range(1, 6):
                 if self._aborted():
-                    self.log.info("[CaptchaFeature] Stop bot — huỷ giải captcha.")
+                    self.log.info("[CaptchaFeature] Stop bot — cancelling captcha solve.")
                     return
                 self.log.info("[CaptchaFeature] Dialog not found check %d/5...", i)
                 p = self.ctx.state.get().player

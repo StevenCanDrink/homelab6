@@ -131,9 +131,17 @@ Những gì cần cho live mode:
     default route (ví dụ Wi-Fi `10.10.28.116`) và đặt BPF `(host ...) and (tcp or udp)` — tránh nhiễu
     từ ứng dụng khác dùng cùng dải port.
   - **Entity/quái** (TCP server→client, frame trực tiếp `magic 0x0105`):
-    `opcode 0x0038`, length 96 byte, gửi vòng quanh 32 slot (~8 gói/s):
-    `state@12` (0 idle, 1 moving/active, 9 xoá slot), `slot@16`, `u16 x@32`, `u16 y@34`,
-    `template@64`, `uid@88`, `kind@92`. State 9 → xoá quái khỏi slot; 0/1 → upsert.
+    `opcode 0x0038`, length 96 byte, gửi vòng quanh các slot (~8 gói/s):
+    `state@12` (0 idle, 1 moving, 2 bay/đi tới điểm đến, 3/6/7 chiến đấu, 9 xoá slot),
+    `slot@16`, `u16 x@32`, `u16 y@34` (riêng state 2: vị trí hiện tại `x@20, y@22`,
+    vị trí trước `x@32, y@34`), `u32 hp@64` (HP hiện tại của quái), `uid@88`, `kind@92`.
+    State 9 → xoá quái khỏi slot; các state còn lại → upsert (state 2 đánh dấu quái bay).
+    Frame **không chứa template id**: slot N tương ứng spawn entry N trong
+    `data/Project/<map>.prj` của map hiện tại → template 7 chữ số (ví dụ `1014603`, digit 1..4
+    là level) → tên tiếng Việt đối chiếu từ `zVietnam/Chart/tb_Worldmap.tbl`
+    (`game/monster_data.py`, fallback `game/monster_names.json`; ví dụ `1014603 = YabiTrắng`,
+    `1014703 = QuỷHắcÁc`, `1014704 = QuỷXửTrảmĐỏ`, `1005601 = NgạQuỷ`,
+    `1005701 = QuỷLửaVương`, `1005901 = QuỷNhânNgưu`).
   - **Người chơi** (UDP client→server tới port 15199): `opcode 0x0027` (48 byte): float `x@16`,
     `y@20`, `moving@24`, facing byte `@28` (0x01 phải, 0xff trái); `opcode 0x002a` (40 byte):
     float `x@20`, `y@24` (nhảy/action). Cập nhật thẳng vào `GameStateStore.player`.
@@ -148,14 +156,15 @@ Những gì cần cho live mode:
     điểm (x,y) có nằm trên bề mặt địa hình không (sai số ±6, cần ≥60% điểm khớp và map tốt nhất
     cách map nhì ≥25%). Map duy nhất khớp sẽ được set làm `state.map_key`, tự nạp ảnh nền + sync
     PathFinder (ví dụ thực tế: 32/32 điểm khớp `t14_s8` – LongLâmCốc, runner-up chỉ 8 điểm).
-  - **Tên quái**: map template id (opcode 0x0038 +64) → tên hiển thị trong game đã đối chiếu bằng
-    screenshot live: `11369 = NgạQuỷ`, `11619 = QuỷLửaVương`, `12116 = QuỷNhânNgưu`
-    (`live_protocol.MONSTER_NAMES`; id khác fallback `Quái #<tpl>`). Tab Tấn công có dropdown
-    "Chọn loại quái (theo tên)" lấy từ quái đang có trên map, lưu vào `monster_filter` (đã thêm vào
-    `DEFAULT_BOT` để `POST /api/config/bot` lưu được, không bị reset về 0) để lọc đánh. Vùng hoạt động
+  - **Tên quái**: slot live → spawn entry trong `data/Project/<map>.prj` (tên Hàn + template
+    7 chữ số) → tên tiếng Việt từ `tb_Worldmap.tbl` (`game/monster_data.py`, bảng fallback
+    `game/monster_names.json`). Quái bay (state 2) được đánh dấu `is_fly` và không dùng để
+    nhận diện map. Tab Tấn công có dropdown "Chọn loại quái (theo tên)" lấy từ quái đang có
+    trên map, lưu template id vào `monster_filter` (đã thêm vào `DEFAULT_BOT` để
+    `POST /api/config/bot` lưu được, không bị reset về 0) để lọc đánh. Vùng hoạt động
     (`working_min_x/y`, `working_max_x/y`) kéo thả trực tiếp trên bản đồ Tổng quan.
-  - **Giới hạn còn lại**: protocol không gửi HP quái/EXP (quái HP `—`, EXP `—`); các gói
-    XIGNCODE/không rõ (0x0342/0x03a0/0x004a/0x003f...)
+  - **Giới hạn còn lại**: protocol chỉ gửi HP hiện tại của quái (không có max HP/EXP nên UI vẫn
+    hiện `—`); các gói XIGNCODE/không rõ (0x0342/0x03a0/0x004a/0x003f...)
     được bỏ qua; `Game.exe` bị pack + XIGNCODE bảo vệ nên không đọc memory. HUD OCR giả định client
     1024×768 như game gốc; Fury là % đo từ thanh HUD (max 100). Nếu game kết nối lại tới IP mới, bật
     lại capture để dò endpoint mới.
@@ -268,8 +277,8 @@ Giá trị `null`/không khai báo = tìm trên toàn bộ ảnh capture (hoặc
 
 | Chức năng GoC | File | Trạng thái |
 |---|---|---|
-| Auto attack, target mode, skills, buff skills, fury, loot, face/jump/backing/lazy | `game/controllers.py` | ✅ chạy live với quái từ packet (HP chưa biết vẫn được chọn làm mục tiêu); Start bot tự bật capture + tự focus cửa sổ game; xả skill C/X/Z/N theo cooldown; `enable_normal_attack=false` mặc định (không đánh thường khi hết skill), `enable_jump=false` mặc định (chỉ đi trái/phải, không nhảy kể cả patrol); khi bật `enable_jump`, quái phía trên sẽ được nhảy lên theo 3 mức: bước nhỏ → bấm ↑ một lần, cao hơn chút (≤135u) → bấm ↑ hai lần (`double_jump`, nếu tắt thì dùng Ctrl+↑), cao (≤300u) → giữ Ctrl + ↑ (`high_jump`); throttle 0.55s, đánh khi nhảy nếu bật `allow_attack_while_jumping`; di chuyển combat bị kẹp trong working area để không đi lạc vào portal; Loot key trùng phím Nhảy/Đánh/Kỹ năng/Buff/Heal bị bỏ qua kèm cảnh báo log (tránh bấm Ctrl nhảy liên tục); **Buff**: ép cast lại toàn bộ buff ngay khi bấm Start (F10) và không mang cooldown cũ sang phiên mới; cast lần lượt từng buff cách nhau 0.45s (không bấm dồn cùng tick), Combat nhường slot cast ~0.15s sau đòn đánh để game không nuốt phím buff rồi chờ 0.25s sau buff mới xả skill; sửa bảng buff trong UI khi đang chạy sẽ làm mới timer để buff mới/enabled cast ngay |
-| Heal HP/MP nhiều mức (HP1-2, MP1-3), pet heal | `game/controllers.py` | ✅ hỗ trợ slot đánh số động (`hp/mp_heal1..N`, đã thêm **MP Heal 3** với `mp_heal3_enabled/key/keycode/trigger`); chọn slot có ngưỡng thấp nhất thỏa mãn (ưu tiên heal1 10% hơn heal2 50% khi cùng đủ điều kiện), cùng ngưỡng ưu tiên slot số cao hơn (heal3 > heal2 > heal1), bỏ qua slot có keycode=0, log `[Heal]` khi bấm |
+| Auto attack, target mode, skills, buff skills, fury, loot, face/jump/backing/lazy | `game/controllers.py` | ✅ **Thứ tự khi Start (F10)**: 1) **auto chat** — gửi xong các template đang bật (mỗi template 1 lần) → 2) **buff** — cast lần lượt tất cả buff enabled → 3) **vào vùng hoạt động** — quay về vùng (hoặc dùng keep-distance skill nếu bật) → 4) **hoạt động xả skill/đánh**; Combat/Patrol/Loot tạm đứng chờ (`Waiting For Auto Chat` / `Waiting For Buff`) trong lúc chat/buff; chạy live với quái từ packet (HP chưa biết vẫn được chọn làm mục tiêu); Start bot tự bật capture + tự focus cửa sổ game; xả skill C/X/Z/N theo cooldown; `enable_normal_attack=false` mặc định (không đánh thường khi hết skill), `enable_jump=false` mặc định (chỉ đi trái/phải, không nhảy kể cả patrol); khi bật `enable_jump`, quái phía trên sẽ được nhảy lên theo 3 mức: bước nhỏ → bấm ↑ một lần, cao hơn chút (≤135u) → bấm ↑ hai lần (`double_jump`, nếu tắt thì dùng Ctrl+↑), cao (≤300u) → giữ Ctrl + ↑ (`high_jump`); throttle 0.55s, đánh khi nhảy nếu bật `allow_attack_while_jumping`; di chuyển combat bị kẹp trong working area để không đi lạc vào portal; Loot key trùng phím Nhảy/Đánh/Kỹ năng/Buff/Heal bị bỏ qua kèm cảnh báo log (tránh bấm Ctrl nhảy liên tục); **Buff**: ép cast lại toàn bộ buff ngay khi bấm Start (F10) và không mang cooldown cũ sang phiên mới; cast lần lượt từng buff cách nhau 0.45s (không bấm dồn cùng tick), Combat nhường slot cast ~0.15s sau đòn đánh để game không nuốt phím buff rồi chờ 0.25s sau buff mới xả skill; sửa bảng buff trong UI khi đang chạy sẽ làm mới timer để buff mới/enabled cast ngay |
+| Heal HP/MP nhiều mức (HP1-3, MP1-3), pet heal | `game/controllers.py` | ✅ hỗ trợ slot đánh số động (`hp/mp_heal1..N`, `mp/mp_heal1..N`); **HP Heal 3 là nút Biến về** (`hp_heal3_enabled/key/keycode/trigger`): ưu tiên cao nhất, chỉ bấm đúng **1 lần** mỗi phiên Start bot khi HP <= ngưỡng (reset khi Start), sau đó HP1/HP2 tự bấm bình thường; **MP Heal 3** (`mp_heal3_enabled/key/keycode/trigger`) chọn theo ngưỡng thấp nhất thỏa mãn, cùng ngưỡng ưu tiên slot số cao hơn (heal3 > heal2 > heal1), bỏ qua slot có keycode=0, log `[Heal]`/`[Heal] Return` khi bấm |
 | Bỏ qua quái bay (`ignore_fly_monster`) | `services/application.py`, `game/controllers.py` | ✅ live: quái không đứng trên mặt nền thật (`platform_at` exact heightfield, tolerance 8u, margin 24u) được đánh dấu `is_fly` (tính lại khi map nhận diện xong và mỗi lần entity update) — bắt cả quái bay lơ lửng thấp ~30u trên nền như map `t49_s2` (heuristic cũ >60u bỏ sót); `ignore_fly_monster` bỏ qua khi chọn mục tiêu + patrol; quái đất không còn nhảy đánh, chỉ nhảy đánh khi mục tiêu thực sự là quái bay; quái ở nền cao hơn được leo/nhảy lên nền trước khi đánh |
 | Return to origin / lock map (previous map) | `game/controllers.py` | ✅ LazyMode: quay về vị trí mốc. `return_to_previous_map`: khi bấm Start lấy map hiện tại làm **lockmap**; phát hiện dịch chuyển map qua bước nhảy toạ độ UDP (hoặc map identification), xoá quái/map cũ ngay, tạm dừng combat/patrol rồi tự đi về cổng entry (quét ±140 quanh điểm spawn, bấm lên/xuống) để quay lại map khóa; trở về đúng map khóa (qua map identification hoặc vị trí cổng cũ) thì tự resume |
 | Pathfinding platform/tile A*, stuck | `game/pathfinder.py` | ✅ engine + unit tests; platform lấy tự động từ map binary giải mã |
@@ -285,7 +294,8 @@ Giá trị `null`/không khai báo = tìm trên toàn bộ ảnh capture (hoặc
 | Shopping (SafePlace, Hawker, tab Consumable, mua exact, kho đầy, log_shopping.txt) | `features/shopping.py` | ✅ |
 | Captcha solver (0x73D → critical mode → OCR → gõ phím) | `features/captcha.py` | ✅ pipeline; trigger qua `/api/features/captcha/trigger` hoặc hook packet |
 | AutoLogin state machine + Change Character/avatar reset + fix location | `features/auto_login.py` | ✅ state machine + template match; template login có sẵn trong data/images/login/1 |
-| Chat queue / templates / chat input check | `features/chat.py` | ✅ |
+| Chat queue / templates / chat input check | `features/chat.py`, `winapi/input.py` | ✅ Chat queue thủ công + **auto chat từ template**: khi bật `chat_enabled`, các message `chat_N_*` có `enabled=true` và nội dung không rỗng được gửi **ngay khi Start bot**; `repeat=true` gửi lặp mỗi `delay` giây (tối thiểu 1s); `is_party_request=true` chỉ gửi khi chưa vào party (kiểm tra lại mỗi 1s); reset lịch khi Stop/Start hoặc sửa template. Trước mỗi lần gửi (kể cả lặp lại): `prepare_chat_input()` gọi Combat `pause_for_chat()` để **dừng xả skill/clear hàng đợi skill + nhả phím di chuyển**, InputManager bật **chat-exclusive** chặn mọi skill/attack/move key từ thread khác trong lúc gõ; `send_chat` kiểm tra chế độ chat bằng template `dialog_chat_res3` (frame 0 = đang mở, frame 1 = đóng): chỉ bấm Enter để mở khi chat đang đóng, không bấm Enter thừa khi chat đã mở, sau khi gửi Enter thì kiểm tra chat đã đóng (retry Enter tối đa 5 lần, fallback VK_RIGHT); nếu không mở được chat thì hủy gửi thay vì để phím rơi vào hotkey skill. Gõ trực tiếp từng ký tự (`VkKeyScanW` + Shift cho chữ hoa, fallback Unicode, 5 Backspace xoá input cũ; **không dùng clipboard/Ctrl+V vì game bỏ qua paste**); Combat/Patrol/Loot/Buff/Heal tạm dừng khi `chat_sending` |
+| Skill giữ khoảng cách (Keep-distance skill) | `game/controllers.py` | ✅ **Hàng đợi skill FIFO duy nhất** (`CombatController._skill_queue`): skill tấn công lặp đúng chuỗi **z → x → c → v → b → z…** (sắp theo key Z,X,C,V,B bất kể thứ tự bảng config, mỗi skill vẫn theo cooldown riêng, chờ front nếu đang hồi); lệnh giữ khoảng cách được chèn vào cùng hàng đợi: gần quái (`dist < min_range`) → **N hướng vào quái** (lùi ra xa); sát mép tường trái → **face trái + N**, mép phải → **face phải + N** (queue face action trước rồi mới tới N); hành động face/keep được ưu tiên đưa lên đầu queue để không loạn xạ; **idempotent**: kiểm tra `_queue_has_keep()` — nếu đã có N trong queue thì không nạp lặp lại; **vừa đi vừa đánh**: queue/keep/hold không gọi `_stop()`/`_clear_nav()` nên phím di chuyển đang giữ (patrol/backing/approach) vẫn được giữ nguyên khi cast skill; sau khi cast vẫn xả skill theo queue trong 6s. **Kẹt map / góc map**: phát hiện đứng trong **X ±30px sát mép trái/phải map** (`_map_corner_outward_dir`, dùng `nav.width*32`) hoặc **ngoài vùng hoạt động** → quay mặt **hướng ra ngoài vùng hoạt động** (theo tâm vùng) rồi nạp `face + N` / dùng skill giữ khoảng cách để thoát khỏi điểm kẹt (tránh bị disconnect do đứng kẹt map); watchdog di chuyển không tiến triển ≥1s cũng ưu tiên N. Cấu hình riêng (`keep_distance_enabled/keycode/cooldown/hold/facing`); **hoàn toàn độc lập với skill tấn công**: phím riêng, cooldown/trạng thái riêng, bấm phím trực tiếp (`key_press`) không qua `use_skill`/`_choose_skill`, không đụng `_skill_ready_at`/`_skill_index`; **ưu tiên thoát góc chết**: khi đang đi/tìm đường/nhảy mà không di chuyển ≥4px trong 1s (hoặc watchdog kẹt khi quay về vùng) sẽ quay mặt ra ngoài tường/hướng bị chặn rồi dùng skill giữ khoảng cách ngay khi hết cooldown. Skill giữ khoảng cách **chỉ dùng khi nhân vật ra ngoài vùng hoạt động** (không tự dùng trong vùng): bot dừng lại, **quay mặt ngược hướng cần đi để vào vùng** (hướng ra ngoài vùng) rồi dùng skill giữ khoảng cách khi countdown/cooldown về 0 — **chờ 0.25s sau lần buff cuối (settle) trước khi bấm skill để game không nuốt phím khi skill trùng thời điểm với buff cuối lúc startup**; sau khi cast chờ 0.8s xem skill có di chuyển nhân vật không — nếu **có di chuyển (≥6px)** thì tiếp tục dùng skill mỗi lần hết cooldown và đi bộ/tìm đường về vùng trong lúc chờ; nếu **không di chuyển** thì đánh dấu skill không hiệu quả, tạm ngưng 5s và **fallback đi bộ/tìm đường bình thường về vùng hoạt động** (không bao giờ đứng kẹt ngoài vùng / không kẹt spam skill). Sau khi dùng, **đứng yên xả attack skill liên tục** trong `keep_distance_hold` giây (mặc định 6s, không đi/lùi/nhảy, kể cả khi quái ra khỏi tầm) theo hướng `keep_distance_facing` (`toward`/`away`); vào được vùng thì combat/xả skill bình thường trở lại; **kiểm tra lại vị trí ngay sau khi skill giữ khoảng cách đưa nhân vật vào lại vùng hoạt động** → huỷ trạng thái `Returning To Area` và bắt đầu xả attack skill ngay tại vị trí hiện tại thay vì đi vòng về điểm Start; **thoát góc kẹt (map corner X±30 / wall edge / dead corner) bằng skill giữ khoảng cách**: sau khi cast, bot chạy về **vị trí ban đầu đã lưu khi bấm F10** (`_start_pos`) **vừa đi vừa xả attack skill liên tục** — góc phải thì đi trái, góc trái thì đi phải (hướng luôn về điểm Start), lặp lại mỗi tick cho tới khi vào vùng hoạt động đúng vị trí ban đầu rồi trở lại combat bình thường |
 | Hotkeys F8–F12 + phím in-game, key capture UI | `winapi/hotkeys.py`, tab Cấu hình | ✅ RegisterHotKey toàn cục; nếu mã phím đã bị tiến trình khác giữ (lỗi 1409, thường do backend GoC Lite cũ còn sót) thì tự fallback polling `GetAsyncKeyState` theo cạnh nhấn để F10/F8… vẫn hoạt động và đồng bộ UI; Tauri truyền `--parent-pid` để backend tự thoát khi app đóng (không để lại backend mồ côi giữ hotkey) |
 | Focus monitor + auto focus game window | `winapi/window.py` | ✅ |
 | Config/Profile/Patrol/Safeplace/ItemProcessor, sample config guide | `config.py`, tab Cấu hình | ✅ tương thích định dạng INI gốc |
@@ -311,17 +321,21 @@ python -m unittest discover -s app/tests -v
 python -m pytest app/tests -q
 ```
 
-99 test bao gồm: đọc/ghi config GoC thật, apply patch + roundtrip, profile CRUD, patrol/safeplace,
+128 test bao gồm: đọc/ghi config GoC thật, apply patch + roundtrip, profile CRUD, patrol/safeplace,
 coordinator priority/critical/captcha timing, chọn mục tiêu (chỉ còn Smart: bên nào nhiều quái hơn trong vùng ±X mặc định 100px thì quay mặt/ưu tiên bên đó, boss/fly/working area, ignore_fly_monster với quái live phát hiện theo độ cao so với nền),
 pathfinder (tile A*, platform graph A*, stuck detection), integration test API server với backend
-chạy `--simulate` (health/auth, state, config, bot start/stop, chat queue, patrol endpoints, event
+chạy `--simulate` (health/auth, state, config, bot start/stop, thứ tự startup auto chat → buff → vào vùng hoạt động → xả skill, chat queue, patrol endpoints, event
 endpoints, catalog), map decoder (map tổng hợp + map game thật `t32_s2.map`, gzip/envelope, PNG),
 packet framing (batch 0x81, header 0x20, buffer 2 chiều), GoC protocol (GameState/MonsterUpdate/
-MapBinaryData/HPMP), live protocol (entity 0x0038 update/clear, 0x0051 HP/MP, UDP 0x0027,
-classify_direction, TcpReassembler), HUD OCR synthetic + discover_character_name, `identify_map`
+MapBinaryData/HPMP), live protocol (entity 0x0038 update/clear, state bay 2, HP@64, 0x0051 HP/MP,
+UDP 0x0027), danh mục quái (`parse_prj_monsters`, `MonsterCatalog` slot→template→tên tiếng Việt,
+fallback bảng tên nhúng), classify_direction, TcpReassembler, HUD OCR synthetic +
+discover_character_name, `identify_map`
 (map tổng hợp + dữ liệu thật `t14_s8`), ingest state/map vào ApplicationService (kể cả pipeline live:
 10 frame entity ghép trong 1 TCP payload → state → tự nhận diện map → UDP vị trí người chơi, HP/MP
-0x0051, toggle Item Processor, HealController chọn ngưỡng MP 10%/50%, tên quái, combat chọn/skill
+0x0051, toggle Item Processor, HealController chọn ngưỡng MP 10%/50%, tên quái, chat mode detection
+(template 0/1), chat-exclusive chặn skill/move, pause_for_chat xoá hàng đợi skill khi auto chat lặp lại,
+send_chat không Enter thừa khi chat đã mở và abort nếu không mở được chat, combat chọn/skill
 quái live hp=0 và patrol tính quái live), skill xả nhanh gấp 3.5 lần cooldown cấu hình
 (sequential vẫn đúng thứ tự C/X/Z/N), buff cast lần lượt cách nhau 0.45s + chờ sau đòn đánh +
 không bấm dồn/không mất cooldown khi input bị chặn + reset timer khi sửa config/stop-start,
@@ -416,20 +430,37 @@ thì tự quay mặt sang phải, sát vách phải thì quay mặt sang trái (
 tiêu, khi `auto_attack` tắt, và khi mục tiêu trùng trục ngang `|dx| ≤ 1`).
 
 Thứ tự ưu tiên mục tiêu: (1) **vào vùng hoạt động trước** — khi bấm Start (F10), vị trí nhân vật
-được lưu lại (`CombatController.set_start_position`, log `Đã lưu vị trí bắt đầu`). Nếu nhân vật ra
-khỏi `working_min_x..max_x` / `working_min_y..max_y` (kể cả lazy_mode), Combat chuyển trạng thái
+được lưu lại (`CombatController.set_start_position`, log `Đã lưu vị trí bắt đầu`). Nếu lúc Start
+nhân vật đang **ngoài vùng hoạt động**, điểm bắt đầu được lấy là **tâm vùng hoạt động chiếu lên mặt
+nền đi đứng được** (`_working_area_center_goal`: ưu tiên đúng X tâm, snap xuống surface heightfield
+trong bounds, fallback platform walkable gần tâm nhất) thay vì vị trí ngoài vùng / mép vùng (trước
+đây chọn điểm gần biên nên bot hay chạy sát mép trái/phải map). Nếu nhân vật ra khỏi
+`working_min_x..max_x` / `working_min_y..max_y` (kể cả lazy_mode), Combat chuyển trạng thái
 `Returning To Area`, xoá target đang khóa, quay về **đúng vị trí đã lưu khi Start** (nếu vị trí đó
-còn trong vùng hoạt động cùng map; nếu không thì về điểm walkable gần nhất trong vùng) qua
+còn trong vùng hoạt động cùng map; nếu không thì về tâm vùng hoạt động walkable) qua
 `PlatformNavigator` khi đang đứng trên mặt nền, hoặc đi bộ/jump trực tiếp khi ở ngoài mặt nền
 (giữa không trung/dây leo/toạ độ lệch). Watchdog 1.2s không tiến triển sẽ bỏ bước nav kẹt (vd.
 `drop_down` chỉ bấm Ctrl+Down tại chỗ), đánh dấu bước lỗi 20s và nudge sang trái/phải + nhảy để
 không bao giờ kẹt cứng ngoài vùng;
-(2) **ưu tiên quái cùng tầng** với nhân vật — chỉ khi không có quái hợp lệ cùng tầng mới chọn
-quái tầng khác để navigate tới; (3) **Smart — bên nhiều quái hơn**: trong phạm vi ngang
-`±smart_x_threshold` quanh nhân vật (mặc định **100px**), đếm quái bên trái/phải; bên nào nhiều
-hơn thì chọn mục tiêu (gần nhất, ưu tiên trong tầm đánh) bên đó và quay mặt về bên đó; hòa/không
-có quái trong vùng thì chọn gần nhất; (4) khóa mục tiêu cùng phía bền vững — nếu bên kia trở
-thành bên nhiều quái hơn trong vùng ±X thì nhả khóa và quay sang bên mới (log `Khóa mục tiêu`).
+(1b) **vào tới đúng điểm ban đầu**: khi đã vào trong biên vùng hoạt động nhưng chưa tới điểm bắt
+đầu (vị trí lưu lúc Start, hoặc **tâm vùng hoạt động walkable** nếu lúc Start đang ở ngoài vùng),
+Combat vẫn giữ trạng thái `Returning To Area` và tiếp tục đi/tìm đường tới điểm đó (dung sai ~12px
+ngang / 28px dọc) rồi mới bắt đầu chọn mục tiêu; **khi đang quay về (kể cả còn ngoài vùng hoạt
+động) bot vừa giữ hướng đi/tìm đường vừa xả attack skill liên tục (move + attack)** thay vì chỉ đi
+bộ rồi mới đánh, target chọn quái vẫn chỉ thực hiện khi đã vào vùng; chỉ dùng keep-distance skill khi còn
+ở ngoài vùng, vào trong biên rồi thì đi bộ/tìm đường tới tâm;
+(2) **ưu tiên quái cùng tầng** với nhân vật — trong cùng tầng ưu tiên quái có **|Y − Y nhân vật| ≤ 25**
+(`SAME_FLOOR_Y_BAND`); chỉ khi không còn quái cùng tầng/near-band mới chọn tầng khác để navigate tới;
+**lọc tên quái `monster_filter` là tuyệt đối**: chỉ đánh đúng loại quái đã chọn; ngoài tên/loại đó
+không đánh; nếu không có quái đúng loại trong vùng hoạt động thì **đứng yên** (Idle, xoá target,
+không di chuyển, Patrol cũng đứng yên); (3) **Smart —
+bên nhiều quái đi bộ hơn**: trong phạm vi ngang
+`±smart_x_threshold` quanh nhân vật (mặc định **100px**), **chỉ đếm quái đi bộ (`is_fly=False`)**;
+quái bay KHÔNG được tính khi chọn hướng nhưng vẫn có thể chọn làm mục tiêu nếu không bật
+`ignore_fly_monster`; bên nào nhiều quái đi bộ hơn thì chọn mục tiêu (gần nhất, ưu tiên trong tầm
+đánh) bên đó và quay mặt về bên đó; hòa/không có quái đi bộ trong vùng thì chọn gần nhất; (4) khóa
+mục tiêu cùng phía bền vững — nếu bên kia trở thành bên nhiều quái đi bộ hơn trong vùng ±X thì
+nhả khóa và quay sang bên mới (log `Khóa mục tiêu`).
 Chỉ còn **một chế độ chọn mục tiêu duy nhất là Thông minh (Smart)**; các giá trị `target_mode`
 cũ trong config được chuẩn hóa về 3 khi load/apply.
 

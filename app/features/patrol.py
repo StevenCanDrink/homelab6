@@ -127,6 +127,15 @@ class PatrolController(StoppableThread):
         if ctx.coordinator.is_critical_mode_active() or ctx.coordinator.is_captcha_pending() or ctx.coordinator.is_captcha_inputting():
             self._deactivate()
             return
+        if ctx.coordinator.is_chat_sending():
+            # Do not hold movement keys while an auto-chat message is typed.
+            self._deactivate()
+            return
+        startup = ctx.extra.get("startup")
+        if startup and (startup.get("chat") or startup.get("buff")):
+            # Startup order: auto chat -> buff -> working area -> skills/patrol.
+            self._deactivate()
+            return
         if not ctx.input.is_game_window_focused():
             self._deactivate()
             return
@@ -137,7 +146,7 @@ class PatrolController(StoppableThread):
             now_h = time.monotonic()
             if now_h - self._last_hold_log >= 10.0:
                 self._last_hold_log = now_h
-                self.log.info("[Patrol] Không có mục tiêu đã chọn trong vùng hoạt động — đứng yên")
+                self.log.info("[Patrol] No selected targets in working area — holding position")
             return
         lst = self.active_list()
         if lst is None or not lst.get("waypoints"):

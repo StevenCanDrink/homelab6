@@ -23,6 +23,14 @@ from app.game.map_decoder import (
     render_map_png,
 )
 from app.game.map_service import MapService
+from app.game.monster_data import (
+    EMBEDDED_MONSTER_NAMES,
+    MonsterCatalog,
+    build_vietnamese_name_map,
+    parse_prj_monsters,
+    parse_worldmap_names,
+    template_level,
+)
 from app.game.navigator import PlatformNavigator
 from app.net.game_packet_decoder import (
     GamePacketDecoder,
@@ -225,9 +233,15 @@ def build_raw_frame(opcode: int, payload: bytes = b"", header: int = 1) -> bytes
 
 
 def build_live_entity_frame(slot: int, x: int, y: int, state: int = 1,
-                            template: int = 11619, uid: int = 0x03500217,
-                            kind: int = 2) -> bytes:
-    """Build a live protocol 96-byte opcode 0x0038 entity frame."""
+                            hp: int = 11619, uid: int = 0x03500217,
+                            kind: int = 2, prev_x: int | None = None,
+                            prev_y: int | None = None) -> bytes:
+    """Build a live protocol 96-byte opcode 0x0038 entity frame.
+
+    ``hp`` is the u32 at +64 (current monster HP, not a template id).
+    State 2 (flying/destination move) carries current X/Y at +20 and the
+    previous X/Y at +32.
+    """
     b = bytearray(96)
     struct.pack_into("<HHH", b, 0, 0x0105, 0x0038, 96)
     struct.pack_into("<H", b, 6, 413)
@@ -241,12 +255,30 @@ def build_live_entity_frame(slot: int, x: int, y: int, state: int = 1,
         return bytes(b)
     b[24] = 0xFF
     struct.pack_into("<f", b, 28, 2.6 if state == 1 else 0.0)
-    struct.pack_into("<HH", b, 32, x, y)
+    if state == 2:
+        struct.pack_into("<HH", b, 20, x, y)
+        struct.pack_into("<HH", b, 32, x if prev_x is None else prev_x,
+                         y if prev_y is None else prev_y)
+    else:
+        struct.pack_into("<HH", b, 32, x, y)
     struct.pack_into("<f", b, 40, 5.2 if state == 1 else 0.0)
-    struct.pack_into("<H", b, 64, template)
+    struct.pack_into("<I", b, 64, hp)
     struct.pack_into("<I", b, 88, uid)
     struct.pack_into("<I", b, 92, kind)
     return bytes(b)
+
+
+def build_minimal_prj(entries: list[tuple[int, str]]) -> bytes:
+    """Build a minimal .prj containing monster spawn records (slot order)."""
+    out = bytearray()
+    for template, korean in entries:
+        name = korean.encode("cp949")
+        assert len(name) <= 20
+        out += name.ljust(20, b"\x00")
+        out += struct.pack("<I", template)
+        out += b"\x01\x00\x00\x80\x3f"
+        out += b"\x00" * 8
+    return bytes(out)
 
 
 def build_live_hpmp_batch(hp: int, mp: int, subtype: int = 0x0B) -> bytes:
@@ -511,9 +543,64 @@ class GocProtocolTests(unittest.TestCase):
 # Live Ghost Online VTC protocol tests (Npcap capture decoder)
 # ---------------------------------------------------------------------------
 
+class MonsterDataTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.tmp = Path(tempfile.mkdtemp(prefix="goc_monster_"))
+        self.proj = self.tmp / "data" / "Project"
+        self.proj.mkdir(parents=True)
+
+    def tearDown(self) -> None:
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def test_template_level_helper(self) -> None:
+        self.assertEqual(template_level(1000101), 1)
+        self.assertEqual(template_level(1005601), 56)
+        self.assertEqual(template_level(1014603), 146)
+        self.assertEqual(template_level(0), 0)
+
+    def test_parse_prj_monsters_extracts_slot_order_and_korean_names(self) -> None:
+        entries = [
+            (1005601, "아귀"),
+            (1005601, "아귀"),
+            (1005701, "왕깨부리"),
+            (1005901, "우인귀"),
+        ]
+        parsed = parse_prj_monsters(build_minimal_prj(entries))
+        self.assertEqual([(e["template"], e["korean"], e["level"]) for e in parsed],
+                         [(1005601, "아귀", 56), (1005601, "아귀", 56),
+                          (1005701, "왕깨부리", 57), (1005901, "우인귀", 59)])
+
+    def test_catalog_resolves_slots_via_map_prj_and_embedded_vietnamese_names(self) -> None:
+        (self.proj / "t49_s2.prj").write_bytes(build_minimal_prj(
+            [(1014603, "백야비")] * 6
+            + [(1014703, "악혼흑귀")] * 13
+            + [(1014704, "적참수귀")] * 13
+        ))
+        cat = MonsterCatalog(game_dirs=[self.tmp], map_dirs=[])
+        self.assertEqual(cat.identity("t49_s2", 0), (1014603, "YabiTrắng", "백야비"))
+        self.assertEqual(cat.identity("t49_s2", 6), (1014703, "QuỷHắcÁc", "악혼흑귀"))
+        self.assertEqual(cat.identity("t49_s2", 31), (1014704, "QuỷXửTrảmĐỏ", "적참수귀"))
+        self.assertEqual(cat.identity("t49_s2", 99)[0], 0)
+        self.assertEqual(cat.identity("missing_map", 0)[0], 0)
+
+    def test_real_game_prj_and_worldmap_mapping(self) -> None:
+        prj = Path(r"C:\VTCZone\Games\Ghost_Online_PC_VTC\data\Project\t49_s2.prj")
+        if not prj.is_file():
+            self.skipTest("game data not installed")
+        cat = MonsterCatalog(map_dirs=[r"C:\VTCZone\Games\Ghost_Online_PC_VTC\data\Map"])
+        self.assertEqual(cat.identity("t49_s2", 0)[1], "YabiTrắng")
+        self.assertEqual(cat.identity("t49_s2", 6)[1], "QuỷHắcÁc")
+        self.assertEqual(cat.identity("t49_s2", 19)[1], "QuỷXửTrảmĐỏ")
+        self.assertEqual(cat.identity("t14_s8", 0)[1], "NgạQuỷ")
+        self.assertEqual(cat.identity("t14_s8", 11)[1], "QuỷLửaVương")
+        self.assertEqual(cat.identity("t14_s8", 21)[1], "QuỷNhânNgưu")
+        self.assertEqual(len(parse_prj_monsters(prj.read_bytes())), 32)
+        self.assertGreater(len(EMBEDDED_MONSTER_NAMES), 200)
+
+
 class LiveProtocolTests(unittest.TestCase):
     def test_entity_update_and_clear(self) -> None:
-        frame = build_live_entity_frame(slot=16, x=638, y=913, state=1, template=11619,
+        frame = build_live_entity_frame(slot=16, x=638, y=913, state=1, hp=11619,
                                         uid=0x03500217, kind=2)
         self.assertTrue(is_live_frame(frame))
         d = decode_live_frame(frame)
@@ -521,23 +608,41 @@ class LiveProtocolTests(unittest.TestCase):
         self.assertEqual(d["kind"], "entity_update")
         self.assertEqual(d["slot"], 16)
         self.assertEqual((d["x"], d["y"]), (638.0, 913.0))
-        self.assertEqual(d["template"], 11619)
+        self.assertEqual(d["hp"], 11619)
+        self.assertNotIn("template", d)
         self.assertEqual(d["uid"], 0x03500217)
         self.assertEqual(d["entity_kind"], 2)
         self.assertEqual(d["state"], 1)
         idle = decode_entity_update(build_live_entity_frame(slot=3, x=100, y=200, state=0))
         self.assertEqual(idle["kind"], "entity_update")
         self.assertEqual(idle["state"], 0)
+        # state 2 = flying/destination move: current X/Y at +20, previous at +32
+        fly = decode_entity_update(build_live_entity_frame(
+            slot=6, x=472, y=615, state=2, hp=604722, prev_x=438, prev_y=625))
+        self.assertEqual(fly["kind"], "entity_update")
+        self.assertTrue(fly["is_fly_state"])
+        self.assertEqual((fly["x"], fly["y"]), (472.0, 615.0))
+        self.assertEqual((fly["prev_x"], fly["prev_y"]), (438.0, 625.0))
+        self.assertEqual(fly["hp"], 604722)
+        # combat states (3/6/7) use the standard layout and are updates too
+        hit = decode_entity_update(build_live_entity_frame(
+            slot=26, x=1188, y=1442, state=7, hp=647250))
+        self.assertEqual(hit["kind"], "entity_update")
+        self.assertEqual((hit["state"], hit["x"], hit["y"], hit["hp"]),
+                         (7, 1188.0, 1442.0, 647250))
         clear = decode_live_frame(build_live_entity_frame(slot=4, x=151, y=911, state=9))
         self.assertEqual(clear["kind"], "entity_clear")
         self.assertEqual(clear["slot"], 4)
         # non-live data is rejected
         self.assertFalse(is_live_frame(b"\x01\x00\x81\x00\x25\x00"))
         self.assertIsNone(decode_live_frame(b"\x01\x00\x81\x00"))
-        # known monster template names (mapped from live t14_s8 screenshots)
-        self.assertEqual(monster_name(11369), "NgạQuỷ")
-        self.assertEqual(monster_name(11619), "QuỷLửaVương")
-        self.assertEqual(monster_name(12116), "QuỷNhânNgưu")
+        # 7-digit monster template names (slot -> map .prj -> Vietnamese name)
+        self.assertEqual(monster_name(1005601), "NgạQuỷ")
+        self.assertEqual(monster_name(1005701), "QuỷLửaVương")
+        self.assertEqual(monster_name(1005901), "QuỷNhânNgưu")
+        self.assertEqual(monster_name(1014603), "YabiTrắng")
+        self.assertEqual(monster_name(1014703), "QuỷHắcÁc")
+        self.assertEqual(monster_name(1014704), "QuỷXửTrảmĐỏ")
         self.assertEqual(monster_name(9999), "Quái #9999")
 
     def test_hpmp_update(self) -> None:
@@ -834,6 +939,11 @@ class ServiceIngestTests(unittest.TestCase):
         mapdir = self.tmp / "maps"
         mapdir.mkdir()
         (mapdir / "flat_test.map").write_bytes(build_test_map(80, 20))
+        projdir = self.tmp / "data" / "Project"
+        projdir.mkdir(parents=True)
+        (projdir / "flat_test.prj").write_bytes(build_minimal_prj(
+            [(1005701, "왕깨부리")] * 5 + [(1005901, "우인귀")] * 5
+        ))
         self.svc = ApplicationService(root=self.tmp, simulate=True, log_level=40, console_log=False)
 
     def tearDown(self) -> None:
@@ -881,13 +991,38 @@ class ServiceIngestTests(unittest.TestCase):
         self.assertIsNotNone(meta)
         self.assertEqual(len(meta["platforms"]), 1)
 
+    def test_live_entity_slot_resolves_monster_name_and_flying_state(self) -> None:
+        svc = self.svc
+        svc.state.set_map("flat_test")
+        gx, gy = IRREGULAR_POINTS[0]  # standing on a flat_test terrain surface
+        svc.ingest_raw_packets(build_live_entity_frame(
+            slot=3, x=gx, y=gy, state=1, hp=123456, uid=0x6000003, kind=2), "server")
+        m = {m.slot: m for m in svc.state.get().monsters}[3]
+        self.assertEqual((m.monster_type, m.name, m.hp, m.is_fly),
+                         (1005701, "QuỷLửaVương", 123456, False))
+        # state 2 flyer layout uses current X/Y at +20 and keeps fly flag
+        svc.ingest_raw_packets(build_live_entity_frame(
+            slot=5, x=640, y=520, state=2, hp=222, uid=0x6000005, kind=6,
+            prev_x=600, prev_y=500), "server")
+        mons = {m.slot: m for m in svc.state.get().monsters}
+        self.assertEqual((mons[5].monster_type, mons[5].name),
+                         (1005901, "QuỷNhânNgưu"))
+        self.assertTrue(mons[5].is_fly)
+        self.assertEqual((mons[5].x, mons[5].y), (640.0, 520.0))
+        # combat state for the same slot remains a monster update and stays fly
+        svc.ingest_raw_packets(build_live_entity_frame(
+            slot=5, x=640, y=520, state=7, hp=200, uid=0x6000005, kind=6), "server")
+        mons = {m.slot: m for m in svc.state.get().monsters}
+        self.assertTrue(mons[5].is_fly)
+        self.assertEqual(mons[5].hp, 200)
+
     def test_live_protocol_pipeline(self) -> None:
         svc = self.svc
         # 10 coalesced live 96-byte entity frames in one TCP payload
         payload = b"".join(
             build_live_entity_frame(slot=s, x=IRREGULAR_POINTS[s][0],
                                     y=IRREGULAR_POINTS[s][1], state=1,
-                                    template=11619 if s < 5 else 12116,
+                                    hp=11619 if s < 5 else 12116,
                                     uid=0x3500000 + s, kind=2 if s < 5 else 1)
             for s in range(10)
         )
@@ -899,8 +1034,7 @@ class ServiceIngestTests(unittest.TestCase):
         self.assertEqual(len(monsters), 10)
         m = monsters[3]
         self.assertEqual((m.x, m.y), (float(IRREGULAR_POINTS[3][0]), float(IRREGULAR_POINTS[3][1])))
-        self.assertEqual((m.monster_type, m.slot, m.uid, m.kind), (11619, 3, 0x3500003, 2))
-        self.assertEqual(m.name, "QuỷLửaVương")
+        self.assertEqual((m.slot, m.uid, m.kind), (3, 0x3500003, 2))
         # state 9 clears the slot
         svc.ingest_raw_packets(build_live_entity_frame(
             slot=3, x=IRREGULAR_POINTS[3][0], y=IRREGULAR_POINTS[3][1], state=9), "server")
@@ -916,10 +1050,18 @@ class ServiceIngestTests(unittest.TestCase):
         self.assertEqual((p.x, p.y, p.direction), (float(IRREGULAR_POINTS[0][0]), 328.0, 1))
         self.assertTrue(p.is_moving)
         # background map identification from live entity coordinates
-        deadline = time.time() + 4.0
-        while time.time() < deadline and svc.state.get().map_key != "flat_test":
+        deadline = time.time() + 6.0
+        while time.time() < deadline:
+            mons = {m.id: m for m in svc.state.get().monsters}
+            if (svc.state.get().map_key == "flat_test" and mons.get(4) is not None
+                    and mons[4].monster_type == 1005701):
+                break
             time.sleep(0.05)
         self.assertEqual(svc.state.get().map_key, "flat_test")
+        # once the map is known, slots resolve via flat_test.prj -> real names
+        mons = {m.id: m for m in svc.state.get().monsters}
+        self.assertEqual((mons[4].monster_type, mons[4].name), (1005701, "QuỷLửaVương"))
+        self.assertEqual((mons[5].monster_type, mons[5].name), (1005901, "QuỷNhânNgưu"))
         snap = svc.snapshot()
         self.assertTrue(snap["map"]["available"])
         self.assertEqual(snap["map"]["key"], "flat_test")
@@ -1313,6 +1455,1262 @@ class ServiceIngestTests(unittest.TestCase):
         finally:
             svc.bot_running = False
 
+    def test_hp_heal3_return_slot_priority_and_once_per_session(self) -> None:
+        svc = self.svc
+        svc.apply_config("bot", {"heal": {
+            "hp_heal1_enabled": True, "hp_heal1_keycode": 33, "hp_heal1_trigger": 75,
+            "hp_heal2_enabled": True, "hp_heal2_keycode": 36, "hp_heal2_trigger": 50,
+            "hp_heal3_enabled": True, "hp_heal3_keycode": 37, "hp_heal3_trigger": 25,
+            "mp_heal1_enabled": False, "mp_heal2_enabled": False, "mp_heal3_enabled": False,
+        }})
+        svc.bot_running = True
+        try:
+            svc.heal.reset_state()
+            # HP 20%: Return (HP Heal 3) wins over all regular HP heals.
+            svc.state.update_player(hp=200, max_hp=1000, mp=1000, max_mp=1000)
+            svc.input.actions.clear(); svc.heal._tick()
+            keys = [a["vk"] for a in svc.input.actions if a["action"] == "key_down"]
+            self.assertEqual(keys, [37])
+            # Return is pressed only once per bot session; while HP stays low
+            # the regular HP slots take over (HP2 trigger 50 beats HP1 75).
+            svc.heal._last_press.clear(); svc.input.actions.clear(); svc.heal._tick()
+            keys = [a["vk"] for a in svc.input.actions if a["action"] == "key_down"]
+            self.assertEqual(keys, [36])
+            # Highest priority regardless of trigger: even with trigger 75 (>
+            # HP2 50), Return fires first once.
+            svc.apply_config("bot", {"heal": {
+                "hp_heal1_trigger": 75, "hp_heal2_trigger": 50, "hp_heal3_trigger": 75,
+            }})
+            svc.state.update_player(hp=400)
+            svc.heal.reset_state(); svc.input.actions.clear(); svc.heal._tick()
+            keys = [a["vk"] for a in svc.input.actions if a["action"] == "key_down"]
+            self.assertEqual(keys, [37])
+            # Next tick falls back to HP2.
+            svc.heal._last_press.clear(); svc.input.actions.clear(); svc.heal._tick()
+            keys = [a["vk"] for a in svc.input.actions if a["action"] == "key_down"]
+            self.assertEqual(keys, [36])
+            # Equal triggers: higher-numbered slot wins (HP3 > HP2 > HP1).
+            svc.apply_config("bot", {"heal": {
+                "hp_heal1_trigger": 50, "hp_heal2_trigger": 50, "hp_heal3_trigger": 50,
+            }})
+            svc.heal.reset_state(); svc.input.actions.clear(); svc.heal._tick()
+            keys = [a["vk"] for a in svc.input.actions if a["action"] == "key_down"]
+            self.assertEqual(keys, [37])
+            # Disabled HP3 falls back to HP2.
+            svc.apply_config("bot", {"heal": {"hp_heal3_enabled": False}})
+            svc.heal.reset_state(); svc.input.actions.clear(); svc.heal._tick()
+            keys = [a["vk"] for a in svc.input.actions if a["action"] == "key_down"]
+            self.assertEqual(keys, [36])
+            # Start bot clears the one-shot Return state for the new session.
+            svc.heal._return_used = True
+            svc.stop_bot()
+            self.assertTrue(svc.start_bot())
+            self.assertFalse(svc.heal._return_used)
+        finally:
+            svc.stop_bot()
+            svc.bot_running = False
+
+    def test_keep_distance_used_only_outside_area_and_hold_casts_6s(self) -> None:
+        from app.game.state import MonsterInfo
+        svc = self.svc
+        svc.apply_config("bot", {"bot": {
+            "auto_attack": True, "enable_jump": False,
+            "enable_normal_attack": False, "backing_away": False,
+            "lazy_mode": False,
+            "working_min_x": 100, "working_min_y": 0,
+            "working_max_x": 500, "working_max_y": 500,
+            "attack_range": 60, "min_range": 10, "monster_filter": 0,
+            "face_target": True, "facing_tolerance": 12,
+            "keep_distance_enabled": True,
+            "keep_distance_keycode": 75,
+            "keep_distance_cooldown": 10,
+            "keep_distance_hold": 6,
+            "keep_distance_facing": "toward",
+        }, "skills": [{"key": "C", "keycode": 67, "cooldown": 1, "enabled": True}]})
+        svc.state.set_monsters([])
+        # Outside the working area on the right: must face RIGHT (outward,
+        # opposite of the leftward direction back into the area) and cast
+        # the keep-distance skill immediately.
+        svc.state.update_player(x=560.0, y=300.0, hp=1000, max_hp=1000,
+                                mp=1000, max_mp=1000, direction=-1)
+        svc.bot_running = True
+        try:
+            svc.combat._clear_target_lock(); svc.combat._clear_nav(); svc.combat._stop()
+            svc.combat._skill_index = 0; svc.combat._skill_ready_at.clear()
+            svc.combat._last_attack = 0.0
+            svc.combat.reset_keep_distance()
+            svc.input.actions.clear()
+            t0 = time.monotonic()
+            svc.combat._tick()
+            p = svc.state.get().player
+            self.assertEqual(p.state_name, "Returning To Area")
+            self.assertEqual(p.direction, 1)  # faces right/outward to return left
+            downs = [a["vk"] for a in svc.input.actions if a["action"] == "key_down"]
+            self.assertIn(0x27, downs)  # facing tap right
+            self.assertIn(75, downs)    # keep-distance skill used to return
+            self.assertNotIn(67, downs)  # no normal attack skill while outside
+            self.assertLess(downs.index(0x27), downs.index(75))
+            self.assertEqual(svc.combat._move_dir, 0)  # stays still, no walking
+            hold = svc.combat._keep_distance_until - t0
+            self.assertGreater(hold, 5.0)
+            self.assertLessEqual(hold, 6.5)
+            # Still outside during the post-cast grace window: wait facing
+            # outward, no skills.
+            svc.combat._keep_distance_ready_at = time.monotonic() + 100.0
+            svc.combat._kd_return_wait_until = time.monotonic() + 100.0
+            svc.input.actions.clear()
+            svc.combat._tick()
+            downs = [a["vk"] for a in svc.input.actions if a["action"] == "key_down"]
+            self.assertNotIn(75, downs)
+            self.assertNotIn(67, downs)
+            self.assertEqual(svc.state.get().player.state_name, "Returning To Area")
+            self.assertEqual(svc.combat._move_dir, 0)
+            # The skill moved the character 10px (still outside) -> it counts
+            # as working; with countdown at 0 cast it again immediately.
+            svc.state.update_player(x=550.0, y=300.0)
+            svc.combat._kd_return_wait_until = 0.0
+            svc.combat._keep_distance_ready_at = 0.0
+            svc.input.actions.clear()
+            svc.combat._tick()
+            downs = [a["vk"] for a in svc.input.actions if a["action"] == "key_down"]
+            self.assertIn(75, downs)
+            self.assertNotIn(67, downs)
+            # Assume the skill carried the character back inside: the 6s hold
+            # casts attack skills without moving.
+            m = MonsterInfo(id=1, name="mob", hp=0, max_hp=0, x=340.0, y=250.0,
+                            alive=True, monster_type=11369, slot=1)
+            svc.state.set_monsters([m])
+            svc.state.update_player(x=300.0, y=250.0, direction=1)
+            svc.combat._clear_target_lock()
+            svc.combat._skill_ready_at.clear()
+            svc.input.actions.clear()
+            svc.combat._tick()
+            downs = [a["vk"] for a in svc.input.actions if a["action"] == "key_down"]
+            self.assertEqual(svc.state.get().player.state_name, "Attacking")
+            self.assertIn(67, downs)
+            self.assertNotIn(0x25, downs)
+            self.assertNotIn(0x27, downs)
+            # Even if the monster moves out of range: keep casting, no walking.
+            svc.state.set_monsters([MonsterInfo(id=2, name="far", hp=0, max_hp=0,
+                                                x=480.0, y=300.0, alive=True,
+                                                monster_type=11369, slot=2)])
+            svc.combat._clear_target_lock()
+            svc.combat._skill_ready_at.clear()
+            svc.input.actions.clear()
+            svc.combat._tick()
+            downs = [a["vk"] for a in svc.input.actions if a["action"] == "key_down"]
+            self.assertIn(67, downs)
+            self.assertNotIn(0x25, downs)
+            self.assertNotIn(0x27, downs)
+            # Hold finished and cooldown ready: keep-distance is NOT used
+            # inside the working area; normal attack skill is cast instead.
+            svc.combat._keep_distance_until = time.monotonic() - 0.1
+            svc.combat._keep_distance_ready_at = 0.0
+            svc.combat._last_attack = 0.0
+            svc.state.set_monsters([m])
+            svc.combat._clear_target_lock()
+            svc.combat._skill_ready_at.clear()
+            svc.input.actions.clear()
+            svc.combat._tick()
+            downs = [a["vk"] for a in svc.input.actions if a["action"] == "key_down"]
+            self.assertNotIn(75, downs)
+            self.assertIn(67, downs)
+            # "away" facing still applies to the 6s hold attack skill casts.
+            svc.apply_config("bot", {"bot": {"keep_distance_facing": "away"}})
+            svc.combat._keep_distance_until = time.monotonic() + 5.0
+            svc.state.update_player(direction=1)
+            svc.combat._skill_ready_at.clear()
+            svc.input.actions.clear()
+            svc.combat._tick()
+            downs = [a["vk"] for a in svc.input.actions if a["action"] == "key_down"]
+            self.assertIn(0x25, downs)  # faces away from monster on the right
+            self.assertIn(67, downs)
+            self.assertLess(downs.index(0x25), downs.index(67))
+            self.assertEqual(svc.state.get().player.direction, -1)
+        finally:
+            svc.bot_running = False
+            svc.combat._clear_target_lock()
+            svc.combat._clear_nav()
+            svc.combat._stop()
+            svc.combat.reset_keep_distance()
+            svc.state.set_monsters([])
+            svc.input.release_all_keys()
+
+    def test_keep_distance_fallback_walks_back_and_attacks_when_skill_stuck(self) -> None:
+        from app.game.state import MonsterInfo
+        svc = self.svc
+        svc.apply_config("bot", {"bot": {
+            "auto_attack": True, "enable_jump": False,
+            "enable_normal_attack": False, "backing_away": False,
+            "lazy_mode": False,
+            "working_min_x": 100, "working_min_y": 0,
+            "working_max_x": 500, "working_max_y": 500,
+            "attack_range": 200, "min_range": 10, "monster_filter": 0,
+            "face_target": True, "facing_tolerance": 12,
+            "keep_distance_enabled": True,
+            "keep_distance_keycode": 75,
+            "keep_distance_cooldown": 10,
+            "keep_distance_hold": 6,
+            "keep_distance_facing": "toward",
+        }, "skills": [{"key": "C", "keycode": 67, "cooldown": 1, "enabled": True}]})
+        m = MonsterInfo(id=1, name="mob", hp=0, max_hp=0, x=460.0, y=300.0,
+                        alive=True, monster_type=11369, slot=1)
+        svc.state.set_monsters([m])
+        svc.state.update_player(x=560.0, y=300.0, hp=1000, max_hp=1000,
+                                mp=1000, max_mp=1000, direction=1)
+        svc.bot_running = True
+        try:
+            svc.combat._clear_target_lock(); svc.combat._clear_nav(); svc.combat._stop()
+            svc.combat._skill_ready_at.clear(); svc.combat._last_attack = 0.0
+            svc.combat.reset_keep_distance()
+            svc.input.actions.clear()
+            svc.combat._tick()
+            downs = [a["vk"] for a in svc.input.actions if a["action"] == "key_down"]
+            self.assertIn(75, downs)
+            # Grace expired, character did not move: the keep-distance skill
+            # is marked ineffective -> fallback to walking into the area.
+            svc.combat._kd_return_wait_until = time.monotonic() - 0.1
+            svc.input.actions.clear()
+            svc.combat._tick()
+            downs = [a["vk"] for a in svc.input.actions if a["action"] == "key_down"]
+            self.assertIn(0x25, downs)      # walks left into the area
+            self.assertIn(67, downs)        # casts attack skill while walking back
+            self.assertEqual(svc.state.get().player.state_name, "Returning To Area")
+            self.assertGreater(svc.combat._kd_return_suppressed_until,
+                               time.monotonic())
+            # Inside the area boundary but not yet at the centre point:
+            # keeps walking + casting attack skills toward the centre.
+            svc.state.update_player(x=480.0, y=300.0, direction=1)
+            svc.combat._clear_target_lock(); svc.combat._stop()
+            svc.combat._skill_ready_at.clear()
+            svc.input.actions.clear()
+            svc.combat._tick()
+            self.assertEqual(svc.state.get().player.state_name, "Returning To Area")
+            downs = [a["vk"] for a in svc.input.actions if a["action"] == "key_down"]
+            self.assertIn(0x25, downs)  # keeps walking left toward centre
+            self.assertIn(67, downs)    # still casting attack skill while moving
+            # Reached the working-area centre (initial point): attack normally.
+            svc.state.update_player(x=300.0, y=250.0, direction=1)
+            svc.state.set_monsters([MonsterInfo(id=2, name="mob2", hp=0, max_hp=0,
+                                                x=340.0, y=250.0, alive=True,
+                                                monster_type=11369, slot=2)])
+            svc.combat._clear_target_lock(); svc.combat._stop()
+            svc.combat._skill_ready_at.clear(); svc.combat._last_attack = 0.0
+            svc.ctx.extra.pop("last_buff_cast", None)
+            svc.input.actions.clear()
+            svc.combat._tick()
+            self.assertEqual(svc.state.get().player.state_name, "Attacking")
+            downs = [a["vk"] for a in svc.input.actions if a["action"] == "key_down"]
+            self.assertIn(67, downs)
+            self.assertNotIn(75, downs)
+        finally:
+            svc.bot_running = False
+            svc.combat._clear_target_lock()
+            svc.combat._clear_nav()
+            svc.combat._stop()
+            svc.combat.reset_keep_distance()
+            svc.state.set_monsters([])
+            svc.input.release_all_keys()
+
+    def test_keep_distance_not_cast_same_tick_as_buff(self) -> None:
+        from app.game.state import MonsterInfo
+        from app.game.controllers import LAST_BUFF_CAST
+        svc = self.svc
+        svc.apply_config("bot", {"bot": {
+            "auto_attack": True, "auto_buff": True, "enable_jump": False,
+            "enable_normal_attack": False, "backing_away": False,
+            "lazy_mode": False,
+            "working_min_x": 100, "working_min_y": 0,
+            "working_max_x": 500, "working_max_y": 500,
+            "attack_range": 200, "min_range": 10, "monster_filter": 0,
+            "face_target": True, "facing_tolerance": 12,
+            "keep_distance_enabled": True,
+            "keep_distance_keycode": 75,
+            "keep_distance_cooldown": 10,
+            "keep_distance_hold": 6,
+            "keep_distance_facing": "toward",
+        }, "skills": [{"key": "C", "keycode": 67, "cooldown": 1, "enabled": True}]})
+        m = MonsterInfo(id=1, name="mob", hp=0, max_hp=0, x=200.0, y=100.0,
+                        alive=True, monster_type=11369, slot=1)
+        svc.state.set_monsters([m])
+        svc.state.update_player(x=560.0, y=300.0, hp=1000, max_hp=1000,
+                                mp=1000, max_mp=1000, direction=1)
+        svc.bot_running = True
+        try:
+            svc.combat._clear_target_lock(); svc.combat._clear_nav(); svc.combat._stop()
+            svc.combat._skill_ready_at.clear(); svc.combat._last_attack = 0.0
+            svc.combat.reset_keep_distance()
+            # Simulate "last buff just cast": keep-distance key must wait for
+            # the post-buff settle delay instead of being sent in same tick.
+            svc.ctx.extra[LAST_BUFF_CAST] = time.monotonic()
+            svc.input.actions.clear()
+            svc.combat._tick()
+            downs = [a["vk"] for a in svc.input.actions if a["action"] == "key_down"]
+            self.assertNotIn(75, downs)
+            self.assertEqual(svc.state.get().player.state_name, "Returning To Area")
+            self.assertEqual(svc.combat._move_dir, 0)
+            # After settle delay: skill is cast cleanly.
+            svc.ctx.extra[LAST_BUFF_CAST] = time.monotonic() - 1.0
+            svc.input.actions.clear()
+            svc.combat._tick()
+            downs = [a["vk"] for a in svc.input.actions if a["action"] == "key_down"]
+            self.assertIn(75, downs)
+            self.assertNotIn(67, downs)
+            self.assertEqual(svc.state.get().player.direction, 1)
+        finally:
+            svc.bot_running = False
+            svc.ctx.extra.pop(LAST_BUFF_CAST, None)
+            svc.combat._clear_target_lock()
+            svc.combat._clear_nav()
+            svc.combat._stop()
+            svc.combat.reset_keep_distance()
+            svc.state.set_monsters([])
+            svc.input.release_all_keys()
+
+    def test_skill_queue_cycles_zxcvb_order_and_interleaves_keep_distance(self) -> None:
+        from app.game.state import MonsterInfo
+        svc = self.svc
+        svc.apply_config("bot", {"bot": {
+            "auto_attack": True, "auto_fury": False,
+            "enable_jump": False, "enable_normal_attack": False,
+            "backing_away": False, "lazy_mode": False,
+            "working_min_x": 0, "working_min_y": 0,
+            "working_max_x": 1000, "working_max_y": 1000,
+            "attack_range": 200, "min_range": 10, "monster_filter": 0,
+            "face_target": True, "facing_tolerance": 12,
+            "keep_distance_enabled": True,
+            "keep_distance_keycode": 75,
+            "keep_distance_cooldown": 10,
+            "keep_distance_hold": 6,
+            "keep_distance_facing": "toward",
+        }, "skills": [
+            {"key": "C", "keycode": 67, "cooldown": 1, "enabled": True},
+            {"key": "X", "keycode": 88, "cooldown": 1, "enabled": True},
+            {"key": "Z", "keycode": 90, "cooldown": 1, "enabled": True},
+            {"key": "V", "keycode": 86, "cooldown": 1, "enabled": True},
+            {"key": "B", "keycode": 66, "cooldown": 1, "enabled": True},
+        ]})
+        m = MonsterInfo(id=1, name="mob", hp=0, max_hp=0, x=350.0, y=300.0,
+                        alive=True, monster_type=11369, slot=1)
+        svc.state.set_monsters([m])
+        svc.state.update_player(x=300.0, y=300.0, hp=1000, max_hp=1000,
+                                mp=1000, max_mp=1000, direction=1)
+        svc.bot_running = True
+        try:
+            svc.combat._clear_target_lock(); svc.combat._clear_nav(); svc.combat._stop()
+            svc.combat._skill_ready_at.clear()
+            svc.combat.reset_keep_distance()
+            # Queue cycles attack skills in exact zxcvb order.
+            cast: list[int] = []
+            for _ in range(5):
+                svc.input.actions.clear()
+                svc.combat._tick()
+                downs = [a["vk"] for a in svc.input.actions if a["action"] == "key_down"]
+                for vk in downs:
+                    if vk in (90, 88, 67, 86, 66):
+                        cast.append(vk)
+            self.assertEqual(cast, [90, 88, 67, 86, 66])  # Z X C V B
+            # Restart the queue cycle and cast Z first (min_range=10 so not close).
+            svc.combat._skill_index = 0
+            svc.combat._skill_ready_at.clear()
+            svc.combat._keep_distance_ready_at = 0.0
+            svc.combat.reset_keep_distance()
+            svc.input.actions.clear()
+            svc.combat._tick()  # Z
+            z_down = [a["vk"] for a in svc.input.actions if a["action"] == "key_down"]
+            self.assertIn(90, z_down)
+            # Near monster (dist 50 < min_range 100): next queued action is
+            # keep-distance N facing into the monster, before continuing zxcvb.
+            svc.apply_config("bot", {"bot": {"min_range": 100}})
+            svc.input.actions.clear()
+            svc.combat._tick()
+            downs = [a["vk"] for a in svc.input.actions if a["action"] == "key_down"]
+            self.assertIn(75, downs)
+            self.assertNotIn(88, downs)  # N inserted before next attack skill X
+            self.assertNotIn(67, downs)
+            # Hold phase continues the attack queue with the next key X (88).
+            svc.input.actions.clear()
+            svc.combat._tick()
+            downs = [a["vk"] for a in svc.input.actions if a["action"] == "key_down"]
+            self.assertIn(88, downs)
+            self.assertNotIn(75, downs)
+        finally:
+            svc.bot_running = False
+            svc.combat._clear_target_lock()
+            svc.combat._clear_nav()
+            svc.combat._stop()
+            svc.combat.reset_keep_distance()
+            svc.state.set_monsters([])
+            svc.input.release_all_keys()
+
+    def test_map_corner_x30_face_outward_then_keep_distance(self) -> None:
+        from app.game.state import MonsterInfo
+        svc = self.svc
+        svc.ingest_map_binary("nav_test", build_nav_map(), select=True)  # width 16*32=512
+        svc.apply_config("bot", {"bot": {
+            "auto_attack": True, "auto_fury": False,
+            "enable_jump": False, "enable_normal_attack": False,
+            "backing_away": False, "lazy_mode": False,
+            "working_min_x": 0, "working_min_y": 0,
+            "working_max_x": 500, "working_max_y": 500,
+            "attack_range": 200, "min_range": 10, "monster_filter": 0,
+            "face_target": True, "facing_tolerance": 12,
+            "keep_distance_enabled": True,
+            "keep_distance_keycode": 75,
+            "keep_distance_cooldown": 10,
+            "keep_distance_hold": 6,
+            "keep_distance_facing": "toward",
+        }, "skills": [{"key": "C", "keycode": 67, "cooldown": 1, "enabled": True}]})
+        svc.state.set_monsters([])
+        svc.bot_running = True
+        try:
+            # Left map corner X <= 30: face LEFT (outward from working area),
+            # then queue N next.
+            svc.state.update_player(x=25.0, y=100.0, hp=1000, max_hp=1000,
+                                    mp=1000, max_mp=1000, direction=1)
+            svc.combat._clear_target_lock(); svc.combat._clear_nav(); svc.combat._stop()
+            svc.combat._skill_ready_at.clear()
+            svc.combat.reset_keep_distance()
+            svc.input.actions.clear()
+            svc.combat._tick()
+            downs = [a["vk"] for a in svc.input.actions if a["action"] == "key_down"]
+            self.assertEqual(downs, [0x25])  # LEFT face first
+            svc.input.actions.clear()
+            svc.combat._tick()
+            downs = [a["vk"] for a in svc.input.actions if a["action"] == "key_down"]
+            self.assertIn(75, downs)         # then keep-distance N
+            self.assertNotIn(67, downs)
+            self.assertEqual(svc.state.get().player.direction, -1)
+            # Right map corner X >= 512-30 = 482: face RIGHT then N.
+            svc.state.update_player(x=500.0, y=100.0, direction=-1)
+            svc.combat.reset_keep_distance()
+            svc.combat._clear_target_lock()
+            svc.input.actions.clear()
+            svc.combat._tick()
+            downs = [a["vk"] for a in svc.input.actions if a["action"] == "key_down"]
+            self.assertEqual(downs, [0x27])  # RIGHT face first
+            svc.input.actions.clear()
+            svc.combat._tick()
+            downs = [a["vk"] for a in svc.input.actions if a["action"] == "key_down"]
+            self.assertIn(75, downs)
+            self.assertNotIn(67, downs)
+            self.assertEqual(svc.state.get().player.direction, 1)
+        finally:
+            svc.bot_running = False
+            svc.combat._clear_target_lock()
+            svc.combat._clear_nav()
+            svc.combat._stop()
+            svc.combat.reset_keep_distance()
+            svc.state.set_monsters([])
+            svc.input.release_all_keys()
+
+    def test_skill_queue_wall_left_right_face_then_keep_distance(self) -> None:
+        from app.game.state import MonsterInfo
+        svc = self.svc
+        svc.apply_config("bot", {"bot": {
+            "auto_attack": True, "auto_fury": False,
+            "enable_jump": False, "enable_normal_attack": False,
+            "backing_away": False, "lazy_mode": False,
+            "working_min_x": 100, "working_min_y": 0,
+            "working_max_x": 500, "working_max_y": 500,
+            "attack_range": 200, "min_range": 10, "monster_filter": 0,
+            "face_target": True, "facing_tolerance": 12,
+            "keep_distance_enabled": True,
+            "keep_distance_keycode": 75,
+            "keep_distance_cooldown": 10,
+            "keep_distance_hold": 6,
+            "keep_distance_facing": "toward",
+        }, "skills": [{"key": "C", "keycode": 67, "cooldown": 1, "enabled": True}]})
+        m = MonsterInfo(id=1, name="mob", hp=0, max_hp=0, x=150.0, y=100.0,
+                        alive=True, monster_type=11369, slot=1)
+        svc.state.set_monsters([m])
+        svc.bot_running = True
+        try:
+            # Left wall inside the working area: queue = LEFT face + N.
+            svc.state.update_player(x=105.0, y=100.0, hp=1000, max_hp=1000,
+                                    mp=1000, max_mp=1000, direction=1)
+            svc.combat._clear_target_lock(); svc.combat._clear_nav(); svc.combat._stop()
+            svc.combat._skill_ready_at.clear()
+            svc.combat.reset_keep_distance()
+            svc.input.actions.clear()
+            svc.combat._tick()
+            downs = [a["vk"] for a in svc.input.actions if a["action"] == "key_down"]
+            self.assertEqual(downs, [0x25])  # first queued action: LEFT face
+            svc.input.actions.clear()
+            svc.combat._tick()
+            downs = [a["vk"] for a in svc.input.actions if a["action"] == "key_down"]
+            self.assertIn(75, downs)         # next queued action: N
+            self.assertNotIn(67, downs)      # attack skill waits in queue order
+            self.assertEqual(svc.state.get().player.direction, -1)
+            # Right wall: queue = RIGHT face + N (monster also in range).
+            svc.state.set_monsters([MonsterInfo(id=2, name="mob2", hp=0, max_hp=0,
+                                                x=450.0, y=100.0, alive=True,
+                                                monster_type=11369, slot=2)])
+            svc.state.update_player(x=495.0, y=100.0, direction=-1)
+            svc.combat.reset_keep_distance()
+            svc.combat._clear_target_lock()
+            svc.input.actions.clear()
+            svc.combat._tick()
+            downs = [a["vk"] for a in svc.input.actions if a["action"] == "key_down"]
+            self.assertEqual(downs, [0x27])  # RIGHT face first
+            svc.input.actions.clear()
+            svc.combat._tick()
+            downs = [a["vk"] for a in svc.input.actions if a["action"] == "key_down"]
+            self.assertIn(75, downs)         # then N
+            self.assertNotIn(67, downs)
+            self.assertEqual(svc.state.get().player.direction, 1)
+        finally:
+            svc.bot_running = False
+            svc.combat._clear_target_lock()
+            svc.combat._clear_nav()
+            svc.combat._stop()
+            svc.combat.reset_keep_distance()
+            svc.state.set_monsters([])
+            svc.input.release_all_keys()
+
+    def test_keep_distance_queue_idempotent_and_move_while_casting(self) -> None:
+        from app.game.state import MonsterInfo
+        svc = self.svc
+        svc.apply_config("bot", {"bot": {
+            "auto_attack": True, "auto_fury": False,
+            "enable_jump": False, "enable_normal_attack": False,
+            "backing_away": False, "lazy_mode": False,
+            "working_min_x": 0, "working_min_y": 0,
+            "working_max_x": 1000, "working_max_y": 1000,
+            "attack_range": 200, "min_range": 100, "monster_filter": 0,
+            "face_target": True, "facing_tolerance": 12,
+            "keep_distance_enabled": True,
+            "keep_distance_keycode": 75,
+            "keep_distance_cooldown": 10,
+            "keep_distance_hold": 6,
+            "keep_distance_facing": "toward",
+        }, "skills": [{"key": "C", "keycode": 67, "cooldown": 1, "enabled": True}]})
+        m = MonsterInfo(id=1, name="mob", hp=0, max_hp=0, x=350.0, y=300.0,
+                        alive=True, monster_type=11369, slot=1)
+        svc.state.set_monsters([m])
+        svc.state.update_player(x=300.0, y=300.0, hp=1000, max_hp=1000,
+                                mp=1000, max_mp=1000, direction=1)
+        svc.bot_running = True
+        try:
+            svc.combat._clear_target_lock(); svc.combat._clear_nav(); svc.combat._stop()
+            svc.combat._skill_ready_at.clear()
+            svc.combat.reset_keep_distance()
+            now = time.monotonic()
+            p = svc.state.get().player
+            bot = svc.config.bot.bot
+            # Idempotency: repeated enqueue attempts only add ONE keep N.
+            self.assertTrue(svc.combat._enqueue_keep_distance_actions(
+                now, p, bot, m, None, 50.0, 50.0))
+            self.assertTrue(svc.combat._enqueue_keep_distance_actions(
+                now, p, bot, m, None, 50.0, 50.0))
+            keeps = [a for a in svc.combat._skill_queue if a and a[0] == "keep"]
+            self.assertEqual(len(keeps), 1)
+            # Move + cast together: movement key held right stays pressed
+            # through keep-distance N and queued attack skill casting.
+            svc.combat._skill_queue.clear()
+            svc.input.key_down(0x27)
+            svc.combat._move_dir = 1
+            svc.combat.reset_keep_distance()
+            svc.input.actions.clear()
+            svc.combat._tick()
+            downs = [a["vk"] for a in svc.input.actions if a["action"] == "key_down"]
+            self.assertIn(75, downs)
+            self.assertTrue(svc.input.is_pressed(0x27))
+            self.assertFalse(any(a["action"] == "key_up" and a.get("vk") == 0x27
+                                 for a in svc.input.actions))
+            # Hold phase also keeps movement and casts queued attack skill.
+            svc.input.actions.clear()
+            svc.combat._tick()
+            downs = [a["vk"] for a in svc.input.actions if a["action"] == "key_down"]
+            self.assertIn(67, downs)
+            self.assertTrue(svc.input.is_pressed(0x27))
+            self.assertFalse(any(a["action"] == "key_up" and a.get("vk") == 0x27
+                                 for a in svc.input.actions))
+        finally:
+            svc.bot_running = False
+            svc.combat._clear_target_lock()
+            svc.combat._clear_nav()
+            svc.combat._stop()
+            svc.combat.reset_keep_distance()
+            svc.state.set_monsters([])
+            svc.input.release_all_keys()
+
+    def test_corner_keep_distance_returns_to_f10_start_while_casting(self) -> None:
+        svc = self.svc
+        svc.ingest_map_binary("nav_test", build_nav_map(), select=True)  # width 16*32=512
+        svc.apply_config("bot", {"bot": {
+            "auto_attack": True, "auto_fury": False,
+            "enable_jump": False, "enable_normal_attack": False,
+            "backing_away": False, "lazy_mode": False,
+            "working_min_x": 0, "working_min_y": 0,
+            "working_max_x": 500, "working_max_y": 500,
+            "attack_range": 200, "min_range": 10, "monster_filter": 0,
+            "face_target": True, "facing_tolerance": 12,
+            "keep_distance_enabled": True,
+            "keep_distance_keycode": 75,
+            "keep_distance_cooldown": 10,
+            "keep_distance_hold": 6,
+            "keep_distance_facing": "toward",
+        }, "skills": [{"key": "C", "keycode": 67, "cooldown": 1, "enabled": True}]})
+        svc.state.set_monsters([])
+        svc.bot_running = True
+        try:
+            svc.state.update_player(x=500.0, y=100.0, hp=1000, max_hp=1000,
+                                    mp=1000, max_mp=1000, direction=-1)
+            svc.combat.set_start_position(svc.state.get().map_key, 250.0, 100.0)
+            svc.combat._clear_target_lock(); svc.combat._clear_nav(); svc.combat._stop()
+            svc.combat._skill_index = 0; svc.combat._skill_ready_at.clear()
+            svc.combat._last_attack = 0.0
+            svc.combat.reset_keep_distance()
+            svc.input.actions.clear()
+            svc.combat._tick()  # face right (outward)
+            svc.input.actions.clear()
+            svc.combat._tick()  # cast keep-distance N
+            downs = [a["vk"] for a in svc.input.actions if a["action"] == "key_down"]
+            self.assertIn(75, downs)
+            self.assertTrue(svc.combat._corner_return_active)
+            # Right corner -> move LEFT toward the F10 Start (250,100) while
+            # casting attack skills every tick.
+            svc.combat._skill_ready_at.clear()
+            svc.input.actions.clear()
+            svc.combat._tick()
+            downs = [a["vk"] for a in svc.input.actions if a["action"] == "key_down"]
+            self.assertIn(0x25, downs)
+            self.assertIn(67, downs)
+            self.assertEqual(svc.combat._move_dir, -1)
+            self.assertEqual(svc.state.get().player.state_name, "Attacking")
+            # Reaches the initial F10 position -> stops returning and resumes
+            # normal combat (no lingering corner-return movement).
+            svc.state.update_player(x=240.0, y=100.0)
+            svc.input.actions.clear()
+            svc.combat._tick()
+            self.assertFalse(svc.combat._corner_return_active)
+            self.assertEqual(svc.combat._move_dir, 0)
+            # Left map corner -> move RIGHT toward the F10 Start.
+            svc.state.update_player(x=25.0, y=100.0, direction=1)
+            svc.combat.set_start_position(svc.state.get().map_key, 250.0, 100.0)
+            svc.combat._clear_target_lock(); svc.combat._clear_nav(); svc.combat._stop()
+            svc.combat._skill_index = 0; svc.combat._skill_ready_at.clear()
+            svc.combat._last_attack = 0.0
+            svc.combat.reset_keep_distance()
+            svc.input.actions.clear()
+            svc.combat._tick()  # face left (outward)
+            svc.input.actions.clear()
+            svc.combat._tick()  # cast keep-distance N
+            downs = [a["vk"] for a in svc.input.actions if a["action"] == "key_down"]
+            self.assertIn(75, downs)
+            self.assertTrue(svc.combat._corner_return_active)
+            svc.combat._skill_ready_at.clear()
+            svc.input.actions.clear()
+            svc.combat._tick()
+            downs = [a["vk"] for a in svc.input.actions if a["action"] == "key_down"]
+            self.assertIn(0x27, downs)
+            self.assertIn(67, downs)
+            self.assertEqual(svc.combat._move_dir, 1)
+        finally:
+            svc.bot_running = False
+            svc.combat._clear_target_lock()
+            svc.combat._clear_nav()
+            svc.combat._stop()
+            svc.combat.reset_keep_distance()
+            svc.state.set_monsters([])
+            svc.input.release_all_keys()
+
+    def test_dead_corner_escape_runs_to_start_while_casting(self) -> None:
+        svc = self.svc
+        svc.apply_config("bot", {"bot": {
+            "auto_attack": True, "enable_jump": False,
+            "enable_normal_attack": False, "backing_away": False,
+            "lazy_mode": False,
+            "working_min_x": 100, "working_min_y": 0,
+            "working_max_x": 500, "working_max_y": 500,
+            "attack_range": 200, "min_range": 10, "monster_filter": 0,
+            "face_target": True, "facing_tolerance": 12,
+            "keep_distance_enabled": True,
+            "keep_distance_keycode": 75,
+            "keep_distance_cooldown": 10,
+            "keep_distance_hold": 6,
+            "keep_distance_facing": "toward",
+        }, "skills": [{"key": "C", "keycode": 67, "cooldown": 1, "enabled": True}]})
+        svc.state.set_monsters([])
+        svc.state.update_player(x=105.0, y=100.0, hp=1000, max_hp=1000,
+                                mp=1000, max_mp=1000, direction=1)
+        svc.combat.set_start_position(svc.state.get().map_key, 300.0, 100.0)
+        svc.bot_running = True
+        try:
+            svc.combat._clear_target_lock(); svc.combat._clear_nav(); svc.combat._stop()
+            svc.combat._skill_index = 0; svc.combat._skill_ready_at.clear()
+            svc.combat._last_attack = 0.0
+            svc.combat.reset_keep_distance()
+            # Dead corner: commanded to move right but stuck >1s -> face left
+            # outward and use keep-distance N.
+            svc.combat._move_dir = 1
+            svc.combat._escape_watch_pos = (105.0, 100.0)
+            svc.combat._escape_watch_since = time.monotonic() - 2.0
+            svc.input.actions.clear()
+            svc.combat._tick()
+            downs = [a["vk"] for a in svc.input.actions if a["action"] == "key_down"]
+            self.assertIn(0x25, downs)
+            self.assertIn(75, downs)
+            self.assertTrue(svc.combat._corner_return_active)
+            # Then walk right toward F10 Start (300,100) while casting skill C.
+            svc.combat._skill_ready_at.clear()
+            svc.input.actions.clear()
+            svc.combat._tick()
+            downs = [a["vk"] for a in svc.input.actions if a["action"] == "key_down"]
+            self.assertIn(0x27, downs)
+            self.assertIn(67, downs)
+            self.assertEqual(svc.combat._move_dir, 1)
+            svc.state.update_player(x=310.0, y=100.0)
+            svc.combat._tick()
+            self.assertFalse(svc.combat._corner_return_active)
+            self.assertEqual(svc.combat._move_dir, 0)
+        finally:
+            svc.bot_running = False
+            svc.combat._clear_target_lock()
+            svc.combat._clear_nav()
+            svc.combat._stop()
+            svc.combat._reset_escape_watch()
+            svc.combat.reset_keep_distance()
+            svc.state.set_monsters([])
+            svc.input.release_all_keys()
+
+    def test_keep_distance_independent_escape_priority_in_dead_corner(self) -> None:
+        from app.game.state import MonsterInfo
+        svc = self.svc
+        svc.apply_config("bot", {"bot": {
+            "auto_attack": True, "enable_jump": False,
+            "enable_normal_attack": False, "backing_away": False,
+            "lazy_mode": False,
+            "working_min_x": 100, "working_min_y": 0,
+            "working_max_x": 500, "working_max_y": 500,
+            "attack_range": 200, "min_range": 10, "monster_filter": 0,
+            "face_target": True, "facing_tolerance": 12,
+            "keep_distance_enabled": True,
+            "keep_distance_keycode": 75,
+            "keep_distance_cooldown": 10,
+            "keep_distance_hold": 6,
+            "keep_distance_facing": "toward",
+        }, "skills": [{"key": "C", "keycode": 67, "cooldown": 1, "enabled": True}]})
+        m = MonsterInfo(id=1, name="mob", hp=0, max_hp=0, x=150.0, y=100.0,
+                        alive=True, monster_type=11369, slot=1)
+        svc.state.set_monsters([m])
+        svc.state.update_player(x=105.0, y=100.0, hp=1000, max_hp=1000,
+                                mp=1000, max_mp=1000, direction=1)
+        svc.bot_running = True
+        try:
+            svc.combat._clear_target_lock(); svc.combat._clear_nav(); svc.combat._stop()
+            svc.combat._skill_index = 0
+            svc.combat._skill_ready_at.clear()
+            svc.combat._last_attack = 0.0
+            svc.combat.reset_keep_distance()
+            # Movement commanded for >1s with no position change (dead corner
+            # at left edge, trying to move right) -> keep-distance escapes
+            # first, independently of attack skills.
+            svc.combat._move_dir = 1
+            svc.combat._escape_watch_pos = (105.0, 100.0)
+            svc.combat._escape_watch_since = time.monotonic() - 2.0
+            svc.input.actions.clear()
+            with unittest.mock.patch.object(svc.input, "use_skill",
+                                            side_effect=AssertionError(
+                                                "attack skill must not be used")):
+                svc.combat._tick()
+            downs = [a["vk"] for a in svc.input.actions if a["action"] == "key_down"]
+            self.assertIn(0x25, downs)  # left corner -> face left (outward)
+            self.assertIn(75, downs)    # keep-distance skill used
+            self.assertNotIn(67, downs)  # attack skill not used this tick
+            self.assertLess(downs.index(0x25), downs.index(75))
+            self.assertEqual(svc.state.get().player.direction, -1)
+            # Attack skill rotation/cooldowns were NOT touched.
+            self.assertEqual(svc.combat._skill_ready_at, {})
+            self.assertEqual(svc.combat._skill_index, 0)
+            self.assertGreater(svc.combat._keep_distance_until, time.monotonic())
+            # Right corner symmetric: face right (outward).
+            svc.state.update_player(x=495.0, y=100.0, direction=-1)
+            svc.combat.reset_keep_distance()
+            svc.combat._clear_target_lock()
+            svc.combat._move_dir = -1
+            svc.combat._escape_watch_pos = (495.0, 100.0)
+            svc.combat._escape_watch_since = time.monotonic() - 2.0
+            svc.input.actions.clear()
+            svc.combat._tick()
+            downs = [a["vk"] for a in svc.input.actions if a["action"] == "key_down"]
+            self.assertIn(0x27, downs)  # right corner -> face right (outward)
+            self.assertIn(75, downs)
+            self.assertLess(downs.index(0x27), downs.index(75))
+            self.assertEqual(svc.state.get().player.direction, 1)
+            # Normal progress resets the escape watch (no skill cast).
+            svc.combat.reset_keep_distance()
+            svc.combat._escape_watch_pos = (480.0, 100.0)
+            svc.combat._escape_watch_since = time.monotonic() - 2.0
+            svc.combat._move_dir = 1
+            p = svc.state.get().player
+            self.assertFalse(svc.combat._try_keep_distance_escape(
+                time.monotonic(), p, svc.config.bot.bot, None))
+        finally:
+            svc.bot_running = False
+            svc.combat._clear_target_lock()
+            svc.combat._clear_nav()
+            svc.combat._stop()
+            svc.combat._reset_escape_watch()
+            svc.combat.reset_keep_distance()
+            svc.state.set_monsters([])
+            svc.input.release_all_keys()
+
+    def test_keep_distance_return_resumes_skills_once_inside_area(self) -> None:
+        from app.game.state import MonsterInfo
+        svc = self.svc
+        svc.apply_config("bot", {"bot": {
+            "auto_attack": True, "enable_jump": False,
+            "enable_normal_attack": False, "backing_away": False,
+            "working_min_x": 100, "working_min_y": 0,
+            "working_max_x": 500, "working_max_y": 500,
+            "attack_range": 200, "min_range": 10, "monster_filter": 0,
+            "face_target": True, "facing_tolerance": 12,
+            "keep_distance_enabled": True,
+            "keep_distance_keycode": 75,
+            "keep_distance_cooldown": 10,
+            "keep_distance_hold": 6,
+            "keep_distance_facing": "toward",
+        }, "skills": [{"key": "C", "keycode": 67, "cooldown": 1, "enabled": True}]})
+        m = MonsterInfo(id=9, name="mob", hp=0, max_hp=0, x=200.0, y=100.0,
+                        alive=True, monster_type=11369, slot=9)
+        svc.state.set_monsters([m])
+        svc.state.update_player(x=50.0, y=100.0, hp=100, max_hp=100,
+                                mp=100, max_mp=100, direction=1)
+        svc.combat.set_start_position("", 300.0, 250.0)
+        svc.bot_running = True
+        try:
+            svc.combat._clear_target_lock(); svc.combat._clear_nav(); svc.combat._stop()
+            svc.combat._reset_return_watch()
+            svc.combat._skill_ready_at.clear(); svc.combat._last_attack = 0.0
+            svc.combat.reset_keep_distance()
+            svc.input.actions.clear()
+            svc.combat._tick()
+            self.assertEqual(svc.state.get().player.state_name, "Returning To Area")
+            downs = [a["vk"] for a in svc.input.actions if a["action"] == "key_down"]
+            self.assertIn(75, downs)
+            self.assertNotIn(67, downs)
+            # The return skill carries the character inside the area (not at
+            # the saved Start point): next tick must resume attack skills.
+            svc.state.update_player(x=150.0, y=100.0, direction=-1)
+            svc.combat._last_attack = 0.0
+            svc.combat._skill_ready_at.clear()
+            svc.input.actions.clear()
+            svc.combat._tick()
+            self.assertEqual(svc.state.get().player.state_name, "Attacking")
+            downs = [a["vk"] for a in svc.input.actions if a["action"] == "key_down"]
+            self.assertIn(67, downs)
+            self.assertNotIn(75, downs)
+        finally:
+            svc.bot_running = False
+            svc.combat._clear_target_lock()
+            svc.combat._clear_nav()
+            svc.combat._stop()
+            svc.combat.reset_keep_distance()
+            svc.state.set_monsters([])
+            svc.input.release_all_keys()
+
+    def test_keep_distance_returns_from_left_and_right_outside_area(self) -> None:
+        from app.game.state import MonsterInfo
+        svc = self.svc
+        svc.apply_config("bot", {"bot": {
+            "auto_attack": True, "enable_jump": False,
+            "enable_normal_attack": False, "backing_away": False,
+            "working_min_x": 100, "working_min_y": 0,
+            "working_max_x": 500, "working_max_y": 500,
+            "attack_range": 200, "min_range": 10, "monster_filter": 0,
+            "face_target": True, "facing_tolerance": 12,
+            "keep_distance_enabled": True,
+            "keep_distance_keycode": 75,
+            "keep_distance_cooldown": 10,
+            "keep_distance_hold": 6,
+            "keep_distance_facing": "toward",
+        }, "skills": [{"key": "C", "keycode": 67, "cooldown": 1, "enabled": True}]})
+        m = MonsterInfo(id=1, name="mob", hp=0, max_hp=0, x=150.0, y=100.0,
+                        alive=True, monster_type=11369, slot=1)
+        svc.state.set_monsters([m])
+        svc.bot_running = True
+        try:
+            # Outside LEFT: need move right -> face LEFT (outward) then cast.
+            svc.state.update_player(x=50.0, y=100.0, hp=100, max_hp=100,
+                                    mp=100, max_mp=100, direction=1)
+            svc.combat._clear_target_lock(); svc.combat._clear_nav(); svc.combat._stop()
+            svc.combat._skill_ready_at.clear(); svc.combat._last_attack = 0.0
+            svc.combat.reset_keep_distance()
+            svc.input.actions.clear()
+            svc.combat._tick()
+            self.assertEqual(svc.state.get().player.state_name, "Returning To Area")
+            downs = [a["vk"] for a in svc.input.actions if a["action"] == "key_down"]
+            self.assertIn(0x25, downs)  # faces left (outward)
+            self.assertIn(75, downs)
+            self.assertNotIn(67, downs)
+            self.assertLess(downs.index(0x25), downs.index(75))
+            self.assertEqual(svc.state.get().player.direction, -1)
+            self.assertEqual(svc.combat._move_dir, 0)
+            # Outside RIGHT: need move left -> face RIGHT (outward) then cast.
+            svc.state.update_player(x=550.0, y=100.0, direction=-1)
+            svc.combat.reset_keep_distance()
+            svc.input.actions.clear()
+            svc.combat._tick()
+            self.assertEqual(svc.state.get().player.state_name, "Returning To Area")
+            downs = [a["vk"] for a in svc.input.actions if a["action"] == "key_down"]
+            self.assertIn(0x27, downs)  # faces right (outward)
+            self.assertIn(75, downs)
+            self.assertNotIn(67, downs)
+            self.assertLess(downs.index(0x27), downs.index(75))
+            self.assertEqual(svc.state.get().player.direction, 1)
+            self.assertEqual(svc.combat._move_dir, 0)
+            # Once back at the area centre (initial point): keep-distance is
+            # NOT auto-cast inside the area; normal attack skill works.
+            svc.state.set_monsters([MonsterInfo(id=2, name="mob2", hp=0, max_hp=0,
+                                                x=340.0, y=250.0, alive=True,
+                                                monster_type=11369, slot=2)])
+            svc.state.update_player(x=300.0, y=250.0, direction=1)
+            svc.combat._clear_target_lock()
+            svc.combat._skill_ready_at.clear()
+            svc.combat._last_attack = 0.0
+            svc.input.actions.clear()
+            svc.combat._tick()
+            downs = [a["vk"] for a in svc.input.actions if a["action"] == "key_down"]
+            self.assertEqual(svc.state.get().player.state_name, "Attacking")
+            self.assertIn(67, downs)
+            self.assertNotIn(75, downs)
+        finally:
+            svc.bot_running = False
+            svc.combat._clear_target_lock()
+            svc.combat._clear_nav()
+            svc.combat._stop()
+            svc.combat.reset_keep_distance()
+            svc.state.set_monsters([])
+            svc.input.release_all_keys()
+
+    def test_startup_order_auto_chat_then_buff_then_area_then_skills(self) -> None:
+        from app.game.state import MonsterInfo
+        svc = self.svc
+        svc.apply_config("bot", {
+            "bot": {
+                "auto_attack": True, "auto_buff": True,
+                "enable_jump": False, "enable_normal_attack": False,
+                "lazy_mode": False, "backing_away": False,
+                "working_min_x": 100, "working_min_y": 0,
+                "working_max_x": 500, "working_max_y": 500,
+                "attack_range": 200, "min_range": 10, "monster_filter": 0,
+                "keep_distance_enabled": False,
+                "enable_fast_key": False,
+            },
+            "buffs": [
+                {"key": "1", "keycode": 49, "cooldown": 180, "enabled": True},
+                {"key": "2", "keycode": 50, "cooldown": 180, "enabled": True},
+            ],
+            "chat": {
+                "chat_enabled": True,
+                "messages": [{"enabled": True, "message": "hello", "delay": 60,
+                              "repeat": True, "is_party_request": False}],
+            },
+            "skills": [{"key": "C", "keycode": 67, "cooldown": 1, "enabled": True}],
+        })
+        m = MonsterInfo(id=1, name="mob", hp=0, max_hp=0, x=200.0, y=100.0,
+                        alive=True, monster_type=11369, slot=1)
+        svc.state.set_monsters([m])
+        svc.state.update_player(x=50.0, y=100.0, hp=1000, max_hp=1000,
+                                mp=1000, max_mp=1000, direction=1)
+        self.assertTrue(svc.start_bot())
+        try:
+            self.assertEqual(svc.ctx.extra.get("startup"),
+                             {"chat": True, "buff": True})
+            svc.combat._clear_target_lock(); svc.combat._clear_nav(); svc.combat._stop()
+            svc.input.actions.clear()
+            # 1) Auto chat pending: combat waits and buff does not cast.
+            svc.combat._tick()
+            self.assertEqual(svc.state.get().player.state_name, "Waiting For Auto Chat")
+            self.assertFalse(any(a["action"] == "key_down" for a in svc.input.actions))
+            svc.buff._tick()
+            self.assertFalse(any(a["action"] == "key_down" for a in svc.input.actions))
+            self.assertTrue(svc.ctx.extra["startup"]["chat"])
+            # 2) Auto chat sends first -> chat gate clears.
+            svc.input.actions.clear()
+            svc.chat._tick()
+            sent = [a["text"] for a in svc.input.actions if a["action"] == "send_chat"]
+            self.assertEqual(sent, ["hello"])
+            self.assertFalse(svc.ctx.extra["startup"]["chat"])
+            # 3) Combat still waits while buffs are pending.
+            svc.input.actions.clear()
+            svc.combat._tick()
+            self.assertEqual(svc.state.get().player.state_name, "Waiting For Buff")
+            self.assertFalse(any(a["action"] == "key_down" for a in svc.input.actions))
+            svc.input.actions.clear()
+            svc.buff._tick()
+            keys = [a["vk"] for a in svc.input.actions if a["action"] == "key_down"]
+            self.assertIn(49, keys)
+            self.assertTrue(svc.ctx.extra["startup"]["buff"])
+            svc.combat._tick()
+            self.assertEqual(svc.state.get().player.state_name, "Waiting For Buff")
+            svc.buff._next_cast_at = 0.0
+            svc.input.actions.clear()
+            svc.buff._tick()
+            keys = [a["vk"] for a in svc.input.actions if a["action"] == "key_down"]
+            self.assertIn(50, keys)
+            self.assertFalse(svc.ctx.extra["startup"]["buff"])
+            # 4) Chat+buff done (post-buff settle elapsed): return into the
+            # working area while casting attack skills simultaneously.
+            svc.ctx.extra.pop("last_buff_cast", None)
+            svc.combat._clear_nav(); svc.combat._stop(); svc.combat._reset_return_watch()
+            svc.input.actions.clear()
+            svc.combat._tick()
+            self.assertEqual(svc.state.get().player.state_name, "Returning To Area")
+            keys = [a["vk"] for a in svc.input.actions if a["action"] == "key_down"]
+            self.assertIn(0x27, keys)  # walks right into the area
+            self.assertIn(67, keys)    # and casts attack skill while moving
+            # 5) Reached working-area centre -> attack skills cast.
+            svc.state.set_monsters([MonsterInfo(id=2, name="mob2", hp=0, max_hp=0,
+                                                x=340.0, y=250.0, alive=True,
+                                                monster_type=11369, slot=2)])
+            svc.state.update_player(x=300.0, y=250.0, direction=1)
+            svc.combat._clear_target_lock(); svc.combat._stop()
+            svc.combat._skill_ready_at.clear(); svc.combat._last_attack = 0.0
+            # Allow the short post-buff settle delay to elapse.
+            svc.ctx.extra.pop("last_buff_cast", None)
+            svc.input.actions.clear()
+            svc.combat._tick()
+            self.assertEqual(svc.state.get().player.state_name, "Attacking")
+            keys = [a["vk"] for a in svc.input.actions if a["action"] == "key_down"]
+            self.assertIn(67, keys)
+        finally:
+            svc.stop_bot()
+            svc.combat._clear_target_lock()
+            svc.combat._clear_nav()
+            svc.combat._stop()
+            svc.state.set_monsters([])
+            svc.input.release_all_keys()
+
+    def test_auto_chat_sends_enabled_templates_and_repeats(self) -> None:
+        from app.game.state import PartyMember
+        svc = self.svc
+        svc.apply_config("bot", {"chat": {
+            "chat_enabled": True,
+            "messages": [
+                {"enabled": True, "message": "hello", "delay": 30,
+                 "repeat": False, "is_party_request": False},
+                {"enabled": True, "message": "pt", "delay": 5,
+                 "repeat": True, "is_party_request": True},
+            ],
+        }})
+        svc.state.update_player(hp=1000, max_hp=1000, mp=1000, max_mp=1000, dead=False)
+        svc.bot_running = True
+        try:
+            svc.chat.reset_state()
+            svc.chat._queue.clear()
+            svc.input.actions.clear()
+            svc.chat._tick()
+            sent = [a["text"] for a in svc.input.actions if a["action"] == "send_chat"]
+            self.assertEqual(sent, ["hello"])  # first enabled template sent immediately
+            svc.input.actions.clear()
+            svc.chat._tick()
+            sent = [a["text"] for a in svc.input.actions if a["action"] == "send_chat"]
+            self.assertEqual(sent, ["pt"])
+            # repeat waits for delay (not sent again immediately)
+            svc.input.actions.clear()
+            svc.chat._tick()
+            self.assertEqual([a["text"] for a in svc.input.actions
+                              if a["action"] == "send_chat"], [])
+            # party-only template is skipped while already in a party
+            svc.chat._auto[1]["next"] = 0.0
+            svc.state.add_party_member(PartyMember(session_id=999, name="Alice"))
+            svc.input.actions.clear()
+            svc.chat._tick()
+            self.assertEqual([a["text"] for a in svc.input.actions
+                              if a["action"] == "send_chat"], [])
+            # once out of party it sends again
+            svc.state.clear_party()
+            svc.chat._auto[1]["next"] = 0.0
+            svc.input.actions.clear()
+            svc.chat._tick()
+            self.assertEqual([a["text"] for a in svc.input.actions
+                              if a["action"] == "send_chat"], ["pt"])
+            # master switch off: nothing auto-sent
+            svc.apply_config("bot", {"chat": {"chat_enabled": False}})
+            svc.chat.reset_state()
+            svc.input.actions.clear()
+            svc.chat._tick()
+            self.assertEqual([a["text"] for a in svc.input.actions
+                              if a["action"] == "send_chat"], [])
+        finally:
+            svc.bot_running = False
+            svc.state.clear_party()
+            svc.chat.reset_state()
+
+    def test_auto_chat_repeat_pauses_combat_and_clears_skill_queue(self) -> None:
+        svc = self.svc
+        svc.apply_config("bot", {"chat": {
+            "chat_enabled": True,
+            "messages": [{"enabled": True, "message": "hello", "delay": 5,
+                          "repeat": True, "is_party_request": False}],
+        }})
+        svc.state.update_player(hp=1000, max_hp=1000, mp=1000, max_mp=1000, dead=False)
+        svc.bot_running = True
+        try:
+            svc.chat.reset_state()
+            svc.chat._queue.clear()
+            svc.combat._skill_queue = [("skill", 0)]
+            svc.combat._manual_queue.append(("move", 1))
+            svc.input.actions.clear()
+            svc.chat._tick()
+            self.assertEqual(svc.combat._skill_queue, [])
+            self.assertEqual(list(svc.combat._manual_queue), [])
+            sent = [a["text"] for a in svc.input.actions if a["action"] == "send_chat"]
+            self.assertEqual(sent, ["hello"])
+            self.assertFalse(svc.coordinator.is_chat_sending())
+            self.assertFalse(svc.input.is_chat_exclusive())
+            # repeat after delay also works and pauses skills again
+            svc.chat._auto[0]["next"] = 0.0
+            svc.combat._skill_queue = [("skill", 0)]
+            svc.input.actions.clear()
+            svc.chat._tick()
+            self.assertEqual(svc.combat._skill_queue, [])
+            self.assertEqual([a["text"] for a in svc.input.actions
+                              if a["action"] == "send_chat"], ["hello"])
+        finally:
+            svc.bot_running = False
+            svc.chat.reset_state()
+            svc.combat._skill_queue.clear()
+            svc.combat._manual_queue.clear()
+
+    def test_input_chat_exclusive_blocks_skills_and_movement(self) -> None:
+        inp = self.svc.input
+        inp.actions.clear()
+        self.assertTrue(inp.key_down(0x25))
+        inp.actions.clear()
+        inp.begin_chat_exclusive()
+        try:
+            self.assertTrue(inp.is_chat_exclusive())
+            self.assertFalse(inp.key_down(0x27))
+            self.assertFalse(inp.key_press(0x5A))
+            self.assertFalse(inp.use_skill(0x5A))
+            inp.move_left()
+            self.assertFalse(inp.is_pressed(0x25))
+            self.assertFalse(inp.is_pressed(0x27))
+            # raw chat tap bypasses the exclusive gate
+            inp._tap_key(0x5A, 0.005)
+            downs = [a["vk"] for a in inp.actions if a["action"] == "key_down"]
+            self.assertEqual(downs, [0x5A])
+        finally:
+            inp.end_chat_exclusive()
+        inp.actions.clear()
+        self.assertTrue(inp.key_press(0x5A))
+        self.assertIn(0x5A, [a["vk"] for a in inp.actions if a["action"] == "key_down"])
+
+    def test_chat_mode_detection_from_templates(self) -> None:
+        import cv2
+        import numpy as np
+        svc = self.svc
+        p0 = svc.vision.resolve("inven/1/dialog_chat_res3.spr")
+        p1 = p0.with_name("1.png")
+        if not p0.is_file() or not p1.is_file():
+            self.skipTest("chat templates not installed")
+        img0 = cv2.imread(str(p0), cv2.IMREAD_COLOR)
+        img1 = cv2.imread(str(p1), cv2.IMREAD_COLOR)
+        active = np.zeros((768, 1024, 3), dtype=np.uint8)
+        active[743:743 + img0.shape[0], 0:img0.shape[1]] = img0
+        inactive = np.zeros((768, 1024, 3), dtype=np.uint8)
+        inactive[746:746 + img1.shape[0], 85:85 + img1.shape[1]] = img1
+        with unittest.mock.patch.object(svc.input, "capture_game_window",
+                                        return_value=active):
+            self.assertIs(svc.chat._is_chat_mode_active(), True)
+        with unittest.mock.patch.object(svc.input, "capture_game_window",
+                                        return_value=inactive):
+            self.assertIs(svc.chat._is_chat_mode_active(), False)
+        with unittest.mock.patch.object(svc.input, "capture_game_window",
+                                        return_value=None):
+            self.assertIsNone(svc.chat._is_chat_mode_active())
+
+    def test_send_chat_keeps_open_chat_and_types_without_extra_enter(self) -> None:
+        from app.winapi.input import InputManager
+        inp = InputManager(dry_run=False)
+        keys: list[tuple[int, bool]] = []
+
+        def fake_send(vk: int, up: bool) -> bool:
+            keys.append((int(vk), bool(up)))
+            return True
+
+        modes = iter([True, False])  # chat open initially; closed after send
+        inp._enable_chat_check = True
+        inp._chat_mode_callback = lambda: next(modes, False)
+        inp._send_key = fake_send  # type: ignore[method-assign]
+        with unittest.mock.patch("app.winapi.input.time.sleep", return_value=None):
+            ok = inp.send_chat("hi")
+        self.assertTrue(ok)
+        presses = [vk for vk, up in keys if not up]
+        # no opening Enter when chat was already active; only final send Enter
+        self.assertEqual(presses.count(0x0D), 1)
+        self.assertIn(ord("H"), presses)
+        self.assertIn(ord("I"), presses)
+        self.assertFalse(inp.is_chat_exclusive())
+        self.assertEqual([a["chars"] for a in inp.actions
+                          if a["action"] == "send_chat"], [2])
+
+    def test_send_chat_opens_inactive_chat_and_aborts_when_stuck(self) -> None:
+        from app.winapi.input import InputManager
+        inp = InputManager(dry_run=False)
+        keys: list[tuple[int, bool]] = []
+        inp._send_key = lambda vk, up: (keys.append((int(vk), bool(up))), True)[1]
+        modes = iter([False, True, False])  # closed -> open after Enter -> closed after send
+        inp._enable_chat_check = True
+        inp._chat_mode_callback = lambda: next(modes, False)
+        with unittest.mock.patch("app.winapi.input.time.sleep", return_value=None):
+            self.assertTrue(inp.send_chat("hi"))
+        presses = [vk for vk, up in keys if not up]
+        self.assertEqual(presses.count(0x0D), 2)  # open + send
+
+        # If chat can never be opened, abort without typing game hotkeys
+        inp2 = InputManager(dry_run=False)
+        keys2: list[tuple[int, bool]] = []
+        inp2._send_key = lambda vk, up: (keys2.append((int(vk), bool(up))), True)[1]
+        inp2._enable_chat_check = True
+        inp2._chat_mode_callback = lambda: False
+        with unittest.mock.patch("app.winapi.input.time.sleep", return_value=None):
+            self.assertFalse(inp2.send_chat("hi"))
+        presses2 = [vk for vk, up in keys2 if not up]
+        self.assertNotIn(ord("H"), presses2)
+        self.assertNotIn(ord("I"), presses2)
+        self.assertTrue(any(a["action"] == "send_chat_abort" for a in inp2.actions))
+        self.assertFalse(inp2.is_chat_exclusive())
+
+    def test_combat_stops_while_chat_is_sending(self) -> None:
+        from app.game.state import MonsterInfo
+        svc = self.svc
+        svc.apply_config("bot", {"bot": {
+            "auto_attack": True, "enable_jump": False,
+            "working_min_x": 0, "working_min_y": 0,
+            "working_max_x": 500, "working_max_y": 500,
+            "attack_range": 200, "min_range": 10, "monster_filter": 0,
+        }, "skills": []})
+        svc.state.update_player(x=100.0, y=100.0, hp=100, max_hp=100,
+                                mp=100, max_mp=100, direction=1)
+        svc.state.set_monsters([MonsterInfo(id=7, name="mob", hp=0, max_hp=0,
+                                            x=150.0, y=100.0, alive=True,
+                                            monster_type=11369, slot=7)])
+        svc.bot_running = True
+        try:
+            svc.combat._clear_target_lock(); svc.combat._clear_nav(); svc.combat._stop()
+            svc.input.actions.clear()
+            svc.coordinator.set_chat_sending(True)
+            svc.combat._tick()
+            p = svc.state.get().player
+            self.assertEqual(p.state_name, "Idle")
+            self.assertFalse(any(a["action"] == "key_down" for a in svc.input.actions))
+            svc.coordinator.set_chat_sending(False)
+            svc.combat._tick()
+            self.assertEqual(svc.state.get().player.target_id, 7)
+        finally:
+            svc.coordinator.set_chat_sending(False)
+            svc.bot_running = False
+            svc.combat._clear_target_lock()
+            svc.combat._clear_nav()
+            svc.combat._stop()
+            svc.state.set_monsters([])
+            svc.input.release_all_keys()
+
     def test_loot_key_conflict_never_presses_other_actions(self) -> None:
         svc = self.svc
         svc.apply_config("bot", {"bot": {"auto_loot": True},
@@ -1322,7 +2720,7 @@ class ServiceIngestTests(unittest.TestCase):
         svc.bot_running = True
         try:
             # loot key = jump key (17/Ctrl): must not be pressed every 0.3s
-            self.assertEqual(svc.input.loot_conflict(17), "Nhảy")
+            self.assertEqual(svc.input.loot_conflict(17), "Jump")
             svc.loot._tick()
             keys = [a["vk"] for a in svc.input.actions if a["action"] == "key_down"]
             self.assertEqual(keys, [])
@@ -1513,10 +2911,10 @@ class ServiceIngestTests(unittest.TestCase):
         # Hovering 34px above the low platform surface (live t49_s2 case):
         # old >60px heuristic missed it.
         svc.ingest_raw_packets(build_live_entity_frame(
-            slot=5, x=100, y=302, state=1, template=11369, uid=0x5200005, kind=2), "server")
+            slot=5, x=100, y=302, state=1, hp=11369, uid=0x5200005, kind=2), "server")
         # Ground monster at the exact surface height.
         svc.ingest_raw_packets(build_live_entity_frame(
-            slot=6, x=120, y=336, state=1, template=11369, uid=0x5200006, kind=2), "server")
+            slot=6, x=120, y=336, state=1, hp=11369, uid=0x5200006, kind=2), "server")
         mons = {m.id: m for m in svc.state.get().monsters}
         self.assertTrue(mons[5].is_fly)
         self.assertFalse(mons[6].is_fly)
@@ -1560,11 +2958,15 @@ class ServiceIngestTests(unittest.TestCase):
             self.assertEqual(svc.state.get().player.target_id, 0)
             keys = [a["vk"] for a in svc.input.actions if a["action"] == "key_down"]
             self.assertIn(0x27, keys)  # moves right toward the working area
-            self.assertFalse(any(k in (67, 88, 90, 78, 86, 66) for k in keys))
-            # once inside working area -> same-floor monster selected/attacked
-            svc.state.update_player(x=120.0, y=200.0, hp=100, max_hp=100,
+            # Outside the working area: move + attack skills simultaneously,
+            # while monster targeting stays restricted to the working area.
+            self.assertTrue(any(k in (67, 88, 90, 78, 86, 66) for k in keys))
+            # once at the working-area centre -> same-floor monster selected/attacked
+            svc.state.update_player(x=300.0, y=250.0, hp=100, max_hp=100,
                                     mp=100, max_mp=100)
             svc.combat._stop()
+            svc.combat._skill_ready_at.clear()
+            svc.combat._skill_index = 0
             svc.input.actions.clear()
             svc.combat._tick()
             self.assertEqual(svc.state.get().player.target_id, 110)
@@ -1581,7 +2983,7 @@ class ServiceIngestTests(unittest.TestCase):
     def test_start_position_saved_and_used_when_leaving_working_area(self) -> None:
         svc = self.svc
         svc.apply_config("bot", {"bot": {
-            "auto_attack": True, "enable_jump": False, "lazy_mode": False,
+            "auto_attack": True, "auto_buff": False, "enable_jump": False, "lazy_mode": False,
             "working_min_x": 100, "working_min_y": 100,
             "working_max_x": 500, "working_max_y": 500,
             "attack_range": 200, "min_range": 10, "monster_filter": 0,
@@ -1619,12 +3021,52 @@ class ServiceIngestTests(unittest.TestCase):
             svc.state.set_monsters([])
             svc.input.release_all_keys()
 
+    def test_initial_outside_working_area_uses_standable_area_center(self) -> None:
+        svc = self.svc
+        svc.ingest_map_binary("nav_test", build_nav_map(), select=True)
+        svc.apply_config("bot", {"bot": {
+            "auto_attack": True, "auto_buff": False, "enable_jump": True, "double_jump": True,
+            "working_min_x": 64, "working_min_y": 300,
+            "working_max_x": 256, "working_max_y": 420,
+            "attack_range": 200, "min_range": 10, "monster_filter": 0,
+        }, "skills": []})
+        # Character starts outside the working area on the upper-left side.
+        svc.state.set_monsters([])
+        svc.state.update_player(x=50.0, y=20.0, hp=100, max_hp=100,
+                                mp=100, max_mp=100, direction=1)
+        self.assertTrue(svc.start_bot())
+        try:
+            # Working-area centre X = (64+256)/2 = 160; the low platform
+            # surface at x=160 is y=336 (standable), so the saved start point
+            # is (160,336) instead of the old nearest edge (64.5,336).
+            self.assertAlmostEqual(svc.combat._start_pos[1], 160.0, places=3)
+            self.assertAlmostEqual(svc.combat._start_pos[2], 336.0, places=3)
+            nav = svc.navigator
+            self.assertIsNotNone(nav)
+            self.assertGreaterEqual(nav.platform_at(160.0, 336.0, y_tol=2.0), 0)
+            st = svc.state.get()
+            goal = svc.combat._return_goal(st.player, svc.config.bot.bot, nav, st.map_key)
+            self.assertEqual(goal, (160.0, 336.0))
+            svc.combat._clear_nav(); svc.combat._stop(); svc.combat._reset_return_watch()
+            svc.input.actions.clear()
+            svc.combat._tick()
+            self.assertEqual(svc.state.get().player.state_name, "Returning To Area")
+            keys = [a["vk"] for a in svc.input.actions if a["action"] == "key_down"]
+            self.assertIn(0x27, keys)  # walks right toward the area centre
+        finally:
+            svc.stop_bot()
+            svc.combat._clear_nav()
+            svc.combat._stop()
+            svc.combat._reset_return_watch()
+            svc.state.set_monsters([])
+            svc.input.release_all_keys()
+
     def test_return_from_off_surface_moves_instead_of_freezing(self) -> None:
         from app.game.state import MonsterInfo
         svc = self.svc
         svc.ingest_map_binary("nav_test", build_nav_map(), select=True)
         svc.apply_config("bot", {"bot": {
-            "auto_attack": True, "enable_jump": True, "double_jump": True,
+            "auto_attack": True, "auto_buff": False, "enable_jump": True, "double_jump": True,
             "working_min_x": 32, "working_min_y": 300,
             "working_max_x": 192, "working_max_y": 350,
             "attack_range": 200, "min_range": 10, "monster_filter": 0,
@@ -1857,8 +3299,11 @@ class ServiceIngestTests(unittest.TestCase):
                               alive=True, monster_type=11369, slot=32)
         bot = svc.config.bot.bot
         monsters = [other, outside]
+        # Strict monster-name filter: selected type absent from working area
+        # -> no target, stand still (never attack other monster names).
         self.assertIsNone(select_target(monsters, svc.state.get().player, bot))
         self.assertTrue(must_hold_for_working_area(monsters, bot))
+        svc.state.set_monsters(monsters)
         svc.bot_running = True
         try:
             svc.input.actions.clear()
@@ -1869,7 +3314,7 @@ class ServiceIngestTests(unittest.TestCase):
             self.assertFalse(any(v in (0x25, 0x27) for v in downs))
             self.assertEqual(svc.state.get().player.state_name, "Idle")
             self.assertEqual(svc.state.get().player.target_id, 0)
-            # same name inside the working area -> selected and attacked
+            # selected name inside the working area -> selected and attacked
             inside = MonsterInfo(id=33, name="NgạQuỷ", hp=0, max_hp=0, x=450.0, y=300.0,
                                  alive=True, monster_type=11369, slot=33)
             all_m = [other, outside, inside]
@@ -1877,14 +3322,16 @@ class ServiceIngestTests(unittest.TestCase):
             self.assertFalse(must_hold_for_working_area(all_m, bot))
             svc.state.set_monsters(all_m)
             svc.input.actions.clear()
+            svc.combat._clear_target_lock()
             svc.combat._tick()
             self.assertEqual(svc.state.get().player.target_id, 33)
             self.assertEqual(svc.state.get().player.state_name, "Attacking")
-            # target outside the working area again -> stop, idle
+            # selected monster only outside working area -> stop, idle
             outside2 = MonsterInfo(id=34, name="NgạQuỷ", hp=0, max_hp=0, x=600.0, y=300.0,
                                    alive=True, monster_type=11369, slot=34)
             svc.state.set_monsters([other, outside2])
             svc.input.actions.clear()
+            svc.combat._clear_target_lock()
             svc.combat._tick()
             self.assertEqual(svc.state.get().player.state_name, "Idle")
             self.assertEqual(svc.state.get().player.target_id, 0)
@@ -2376,7 +3823,7 @@ class ServiceIngestTests(unittest.TestCase):
                 # fresh entity updates of the SAME map arrive -> identify flat_test
                 for s, (px, py) in enumerate(IRREGULAR_POINTS[:8]):
                     svc.ingest_raw_packets(build_live_entity_frame(
-                        slot=s, x=int(px), y=int(py), state=1, template=11369,
+                        slot=s, x=int(px), y=int(py), state=1, hp=11369,
                         uid=0x5200000 + s, kind=2), "server")
                 deadline = time.time() + 4.0
                 while time.time() < deadline and svc.ctx.extra.get("warp_pending"):
@@ -2415,14 +3862,14 @@ class ServiceIngestTests(unittest.TestCase):
         svc = self.svc
         # live entity before the map graph exists: initially not classified
         svc.ingest_raw_packets(build_live_entity_frame(
-            slot=0, x=100, y=216, state=1, template=11369, uid=0x5100000, kind=2), "server")
+            slot=0, x=100, y=216, state=1, hp=11369, uid=0x5100000, kind=2), "server")
         svc.ingest_map_binary("nav_test", build_nav_map(), select=True)
         # refresh after map load: 120 units above the low platform -> flying
         monsters = {m.id: m for m in svc.state.get().monsters}
         self.assertTrue(monsters[0].is_fly)
         # ground monster on the low platform surface -> not flying
         svc.ingest_raw_packets(build_live_entity_frame(
-            slot=1, x=120, y=336, state=1, template=11369, uid=0x5100001, kind=2), "server")
+            slot=1, x=120, y=336, state=1, hp=11369, uid=0x5100001, kind=2), "server")
         monsters = {m.id: m for m in svc.state.get().monsters}
         self.assertFalse(monsters[1].is_fly)
         # ignore_fly_monster skips the flying one
@@ -2704,6 +4151,10 @@ class ServiceIngestTests(unittest.TestCase):
                              x=70.0, y=336.0, alive=True, monster_type=11369, slot=2)
         left_b = MonsterInfo(id=3, name="left-b", hp=0, max_hp=0,
                              x=60.0, y=336.0, alive=True, monster_type=11369, slot=3)
+        fly_a = MonsterInfo(id=4, name="fly-a", hp=0, max_hp=0,
+                            x=70.0, y=300.0, alive=True, is_fly=True, monster_type=11369, slot=4)
+        fly_b = MonsterInfo(id=5, name="fly-b", hp=0, max_hp=0,
+                            x=60.0, y=300.0, alive=True, is_fly=True, monster_type=11369, slot=5)
         svc.state.update_player(x=100.0, y=336.0, hp=100, max_hp=100, direction=1)
         svc.bot_running = True
         try:
@@ -2712,8 +4163,15 @@ class ServiceIngestTests(unittest.TestCase):
             svc.input.actions.clear()
             svc.combat._tick()
             self.assertEqual(svc.state.get().player.target_id, 1)
-            # Two left monsters appear inside +/-100 vs one on the right:
-            # the majority side flips -> drop locked target and face left.
+            # Two FLYING monsters on the left must not count toward the
+            # majority side -> keep facing/attacking the walking target.
+            svc.state.set_monsters([right, fly_a, fly_b])
+            svc.state.update_player(direction=1)
+            svc.combat._tick()
+            self.assertEqual(svc.state.get().player.target_id, 1)
+            self.assertEqual(svc.state.get().player.direction, 1)
+            # Two left walking monsters appear inside +/-100 vs one on the
+            # right: the majority side flips -> drop locked target, face left.
             svc.state.update_player(direction=1)
             svc.state.set_monsters([right, left_a, left_b])
             svc.input.actions.clear()

@@ -40,6 +40,7 @@ from ..game.controllers import (
 from ..game.live_hud import LiveHudReader
 from ..game.map_decoder import MapFormatError
 from ..game.map_service import MapService
+from ..game.monster_data import MonsterCatalog
 from ..game.navigator import PlatformNavigator
 from ..game.pathfinder import PathFinder
 from ..game.simulator import SimulationSource
@@ -58,7 +59,6 @@ from ..net.live_protocol import (
     decode_live_frame,
     decode_live_udp,
     is_live_frame,
-    monster_name,
 )
 from ..paths import ROOT
 from ..vision.template import TemplateMatcher
@@ -98,6 +98,8 @@ class ApplicationService:
         self.config = ConfigStore(self.root, self.bus)
         self.state = GameStateStore(self.bus)
         self.maps = MapService(self.root, self.bus)
+        self.monster_catalog = MonsterCatalog(game_dirs=[self.root], map_dirs=self.maps.map_dirs)
+        self.state.add_map_change_listener(self._on_map_changed)
         self.pathfinder = PathFinder(logging.getLogger("goc.pathfinder"))
         self.packet_decoder = GamePacketDecoder(logging.getLogger("goc.net"))
         self.packet_capture: Optional[net_capture.PacketCapture] = None
@@ -122,6 +124,7 @@ class ApplicationService:
                                   window_monitor=self.window, capture=self.capture,
                                   action_callback=self._on_input_action)
         self.input.simulate = self.simulate
+        self.input.set_enable_chat_check(bool(self.config.item.general.get("enable_chat_check", True)))
         self.vision = TemplateMatcher(self.root, cc_path=str(self.config.item.general.get("cc_path", "data/images/")))
         self.ctx = AppContext(
             root=self.root, config=self.config, bus=self.bus, state=self.state,
@@ -265,7 +268,7 @@ class ApplicationService:
         if new:
             self.log.info("[INFO] Map changed to: %s", new)
         else:
-            self.log.info("[INFO] Map changed: %s → chưa xác định", old or "?")
+            self.log.info("[INFO] Map changed: %s → unidentified", old or "?")
         self.patrol.waypoint_index = 0
         if old and old != new and not self._warp_skip_clear:
             self._live_slots.clear()
@@ -315,7 +318,7 @@ class ApplicationService:
             except Exception as exc:  # noqa: BLE001
                 self.navigator = None
                 self.ctx.extra["navigator"] = None
-                self.log.debug("[Nav] Không dựng được graph cho %s: %s", key, exc)
+                self.log.debug("[Nav] Failed to build graph for %s: %s", key, exc)
         return decoded
 
     def _is_monster_flying(self, x: float, y: float) -> bool:
@@ -339,7 +342,8 @@ class ApplicationService:
             return
         changed = False
         for m in monsters:
-            fly = self._is_monster_flying(m.x, m.y)
+            info = self._live_slots.get(m.slot) or {}
+            fly = bool(info.get("fly_flag")) or self._is_monster_flying(m.x, m.y)
             if m.is_fly != fly:
                 m.is_fly = fly
                 changed = True
@@ -573,7 +577,7 @@ class ApplicationService:
         self._live_slots.clear()
         self._live_detect_sig.clear()
         self._live_detect_last = 0.0
-        self.log.debug("[Map] Nghi dịch chuyển lớn (%.0f,%.0f → %.0f,%.0f) — chờ xác nhận map",
+        self.log.debug("[Map] Suspected large teleport (%.0f,%.0f → %.0f,%.0f) — waiting for map confirmation",
                        cand["exit"][0], cand["exit"][1], cand["entry"][0], cand["entry"][1])
 
     def _cancel_warp_candidate(self) -> None:
@@ -596,15 +600,56 @@ class ApplicationService:
             return
         self._confirm_warp(None, now)
 
-    def _monster_from_slot(self, info: dict) -> MonsterInfo:
+    def prepare_chat_input(self) -> None:
+        """Stop combat skill casting and movement before typing auto chat."""
+        try:
+            self.combat.pause_for_chat()
+        except Exception as exc:  # noqa: BLE001
+            self.log.debug("[Chat] pause combat failed: %s", exc)
+        try:
+            self.ctx.extra.pop("buff_cast_reserved", None)
+        except Exception:  # noqa: BLE001
+            pass
+        try:
+            self.input.stop_move()
+        except Exception:  # noqa: BLE001
+            pass
+
+    def _on_map_changed(self, old_key: str, new_key: str) -> None:
+        if new_key and new_key != old_key:
+            self._refresh_monster_identities(new_key)
+
+    def _refresh_monster_identities(self, map_key: str) -> None:
+        """Re-resolve monster template id/name once the current map is known."""
+        st = self.state.get()
+        if not st.monsters or not map_key:
+            return
+        changed = False
+        updated: list[MonsterInfo] = []
+        for m in st.monsters:
+            tpl, label, _korean = self.monster_catalog.identity(map_key, m.slot)
+            if tpl != m.monster_type or label != m.name:
+                m.monster_type = tpl
+                m.name = label
+                changed = True
+            info = self._live_slots.get(m.slot)
+            if info is not None:
+                info["template"] = tpl
+                info["name"] = label
+            updated.append(m)
+        if changed:
+            self.state.set_monsters(updated)
+
+    def _monster_from_slot(self, info: dict, map_key: str = "") -> MonsterInfo:
         slot = int(info.get("slot", -1))
-        tpl = int(info.get("template", 0))
+        map_key = map_key or self.state.get().map_key
+        tpl, label, _korean = self.monster_catalog.identity(map_key, slot)
         x = float(info.get("x", 0.0))
         y = float(info.get("y", 0.0))
         return MonsterInfo(
-            id=slot, name=monster_name(tpl) if tpl else f"Quái slot {slot}",
-            hp=0, max_hp=0, x=x, y=y, alive=True,
-            is_fly=self._is_monster_flying(x, y),
+            id=slot, name=label,
+            hp=int(info.get("hp", 0)), max_hp=0, x=x, y=y, alive=True,
+            is_fly=bool(info.get("fly_flag")) or self._is_monster_flying(x, y),
             monster_type=tpl, uid=int(info.get("uid", 0)), slot=slot,
             kind=int(info.get("entity_kind", 0)),
         )
@@ -618,11 +663,11 @@ class ApplicationService:
         old_key = str(cand.get("old_key", "") or "")
         if key is not None and key == old_key:
             # Same map: intra-map teleport / dash skill — not a map change.
-            self.log.debug("[Map] Bỏ qua dịch chuyển trong cùng map %s", key)
+            self.log.debug("[Map] Ignoring teleport within same map %s", key)
             return
         now = time.monotonic() if now is None else float(now)
-        self.log.info("[Map] Xác nhận chuyển map: %s → %s",
-                      old_key or "?", key or "chưa xác định")
+        self.log.info("[Map] Confirmed map change: %s → %s",
+                      old_key or "?", key or "unidentified")
         self.lockmap.apply_warp({
             "old_key": old_key,
             "exit": cand.get("exit", (0.0, 0.0)),
@@ -646,7 +691,7 @@ class ApplicationService:
             return
         # New map identified from fresh entity slots: keep those fresh slots
         # and monsters, replacing the old map state in one single map change.
-        new_monsters = [self._monster_from_slot(info)
+        new_monsters = [self._monster_from_slot(info, key)
                         for info in list(self._live_slots.values())]
         self._warp_skip_clear = True
         try:
@@ -672,18 +717,26 @@ class ApplicationService:
             return None
         if kind != "entity_update":
             return None
-        tpl = int(ent.get("template", 0))
+        map_key = self.state.get().map_key
+        tpl, label, _korean = self.monster_catalog.identity(map_key, slot)
         uid = int(ent.get("uid", 0))
         ent_kind = int(ent.get("entity_kind", 0))
         x, y = float(ent["x"]), float(ent["y"])
+        hp = int(ent.get("hp", 0) or 0)
+        state = int(ent.get("state", 0))
+        # State 2 is the flyer destination-move layout; remember it for the
+        # slot so attack/hit states of the same flying monster stay flagged.
+        prev = self._live_slots.get(slot) or {}
+        fly_flag = bool(prev.get("fly_flag")) or bool(ent.get("is_fly_state")) or state == 2
         self._live_slots[slot] = {
-            "slot": slot, "x": x, "y": y, "template": tpl, "uid": uid,
-            "entity_kind": ent_kind, "state": int(ent.get("state", 0)), "t": time.time(),
+            "slot": slot, "x": x, "y": y, "template": tpl, "name": label,
+            "uid": uid, "entity_kind": ent_kind, "state": state,
+            "hp": hp, "fly_flag": fly_flag, "t": time.time(),
         }
         m = MonsterInfo(
-            id=slot, name=monster_name(tpl) if tpl else f"Quái slot {slot}",
-            hp=0, max_hp=0, x=x, y=y, alive=True,
-            is_fly=self._is_monster_flying(x, y),
+            id=slot, name=label,
+            hp=hp, max_hp=0, x=x, y=y, alive=True,
+            is_fly=fly_flag or self._is_monster_flying(x, y),
             monster_type=tpl, uid=uid, slot=slot, kind=ent_kind,
         )
         self._ingest_stats["live_entity_updates"] = self._ingest_stats.get("live_entity_updates", 0) + 1
@@ -691,17 +744,27 @@ class ApplicationService:
         self.state.upsert_monster(m)
         self.state.set_connection(connected=True, logged_in=True)
         self.bus.publish("live_entity", {"slot": slot, "cleared": False, "x": x, "y": y,
-                                         "template": tpl, "uid": uid})
+                                         "template": tpl, "name": label, "uid": uid})
         self._maybe_detect_map()
         return m
 
     def _maybe_detect_map(self) -> None:
         """Kick off background map identification from live entity positions."""
-        if self._live_detect_busy or len(self._live_slots) < 8:
+        if self._live_detect_busy:
+            return
+        # Flying monsters hover above terrain and do not match map surfaces;
+        # prefer grounded slots for identification (fall back to all slots
+        # only when there are too few grounded entities on the map).
+        ground = [(slot, info) for slot, info in self._live_slots.items()
+                  if not info.get("fly_flag")]
+        if len(ground) >= 6:
+            candidates = ground
+        elif len(self._live_slots) >= 8:
+            candidates = list(self._live_slots.items())
+        else:
             return
         now = time.time()
-        sig = {slot: (int(info.get("uid", 0)), int(info.get("template", 0)))
-               for slot, info in self._live_slots.items()}
+        sig = {slot: int(info.get("uid", 0)) for slot, info in candidates}
         if self._live_detect_sig:
             overlap = sum(1 for s, v in sig.items() if self._live_detect_sig.get(s) == v)
             if overlap >= max(4, len(sig) // 2):
@@ -713,7 +776,7 @@ class ApplicationService:
         self._live_detect_sig = dict(sig)
         self._live_detect_last = now
         points = [(float(info["x"]), float(info["y"]))
-                  for info in list(self._live_slots.values())]
+                  for _, info in candidates]
         self._live_detect_busy = True
         epoch = self._live_map_epoch
         threading.Thread(target=self._live_detect_worker, args=(points, epoch),
@@ -724,13 +787,13 @@ class ApplicationService:
         try:
             res = self.maps.identify_map(points)
             if res is None:
-                self.log.debug("[Map] Live map chưa xác định được (%d điểm)", len(points))
+                self.log.debug("[Map] Live map could not be identified yet (%d points)", len(points))
                 return
             if epoch != self._live_map_epoch:
-                self.log.debug("[Map] Bỏ qua kết quả nhận diện cũ sau khi chuyển map")
+                self.log.debug("[Map] Ignoring stale identification result after map change")
                 return
             key = res["key"]
-            self.log.info("[Map] Live map identified: %s (%d/%d điểm khớp, runner-up=%d)",
+            self.log.info("[Map] Live map identified: %s (%d/%d points matched, runner-up=%d)",
                           key, res["hits"], res["total"], res["second"])
             if self._warp_candidate is not None:
                 if key == str(self._warp_candidate.get("old_key", "") or ""):
@@ -832,7 +895,7 @@ class ApplicationService:
                                             server_ports=server_ports or None)
             if not cap.open(device or None, bpf):
                 return {"ok": False, "running": False,
-                        "error": "Không mở được Npcap (kiểm tra Npcap/wpcap.dll và quyền admin)"}
+                        "error": "Failed to open Npcap (check Npcap/wpcap.dll and admin rights)"}
             self.packet_capture = cap
             cap.start()
             self.log.info("[NET] Packet capture started (device=%s, filter=%s, endpoints=%s)",
@@ -872,14 +935,46 @@ class ApplicationService:
         }
 
     # -- bot start / stop --------------------------------------------------
+    def _compute_startup_flags(self) -> dict[str, bool]:
+        """Startup gate flags for the sequence:
+        auto chat -> buff -> return into working area -> cast skills."""
+        chat_cfg = self.config.bot.chat
+        try:
+            messages = list(chat_cfg.get("messages", []) or [])
+        except Exception:
+            messages = []
+        has_auto_chat = bool(chat_cfg.get("chat_enabled", False)) and any(
+            bool(m.get("enabled", True)) and str(m.get("message", "") or "").strip()
+            for m in messages)
+        bot_cfg = self.config.bot.bot
+        has_buffs = False
+        if bool(bot_cfg.get("auto_buff", False)):
+            for b in list(self.config.bot.buffs):
+                if not bool(b.get("enabled", False)):
+                    continue
+                try:
+                    if int(b.get("keycode", 0) or 0) > 0:
+                        has_buffs = True
+                        break
+                except (TypeError, ValueError):
+                    continue
+        return {"chat": bool(has_auto_chat), "buff": bool(has_buffs)}
+
     def start_bot(self) -> bool:
         with self.lock:
             if self.bot_running:
                 return False
+            flags = self._compute_startup_flags()
+            self.ctx.extra["startup"] = flags
+            if flags.get("chat") or flags.get("buff"):
+                self.log.info("[Startup] Start order: auto chat → buff → enter working area → cast skills")
             self.bot_running = True
             self._last_bot_start = time.time()
             self.combat.executed_count = 0
             self.combat._skill_ready_at.clear()
+            self.combat.reset_keep_distance()
+            self.chat.reset_state()
+            self.heal.reset_state()
             # Every bot start re-applies all enabled buff skills immediately
             # (do not carry cooldowns across stop/start sessions).
             self.buff.reset_state()
@@ -896,9 +991,17 @@ class ApplicationService:
             self.state.update_player(state_name="Idle", dead=False, is_moving=False,
                                      target_id=0, target_hp=0, target_max_hp=0)
             p_start = self.state.get().player
-            self.combat.set_start_position(self.state.get().map_key, p_start.x, p_start.y)
-            self.log.info("[Combat] Đã lưu vị trí bắt đầu: (%.1f, %.1f) — sẽ quay về khi ra khỏi vùng hoạt động",
-                          p_start.x, p_start.y)
+            bot_cfg = self.config.bot.bot
+            was_outside = self.combat._outside_working_area(p_start, bot_cfg)
+            sx, sy = self.combat.set_start_position(
+                self.state.get().map_key, p_start.x, p_start.y,
+                bot=bot_cfg, nav=self.ctx.extra.get("navigator"))
+            if was_outside:
+                self.log.info("[Combat] Character is outside working area — using working area center "
+                              "(standable point) as start position: (%.1f, %.1f)", sx, sy)
+            else:
+                self.log.info("[Combat] Saved start position: (%.1f, %.1f) — will return when outside working area",
+                              sx, sy)
             self.lockmap.on_bot_start(self.state.get().map_key)
             if not self.simulate:
                 # Live mode needs the packet decoder running to populate monsters/HP/MP
@@ -907,13 +1010,13 @@ class ApplicationService:
                     try:
                         res = self.start_packet_capture()
                         if not res.get("ok", False):
-                            self.log.warning("[NET] Không tự bật được packet capture: %s",
+                            self.log.warning("[NET] Failed to auto-start packet capture: %s",
                                              res.get("error", "unknown"))
                     except Exception as exc:  # noqa: BLE001
-                        self.log.warning("[NET] Không tự bật được packet capture: %s", exc)
+                        self.log.warning("[NET] Failed to auto-start packet capture: %s", exc)
                 if not self.input.is_game_window_focused():
                     ok = self.window.focus_game_window()
-                    self.log.info("[INFO] Game window chưa focus — tự focus: %s", "OK" if ok else "thất bại")
+                    self.log.info("[INFO] Game window not focused — auto-focusing: %s", "OK" if ok else "failed")
             self.log.info("[INFO] Bot components started")
             self.bus.publish("bot_state", {"running": True})
             return True
@@ -923,7 +1026,7 @@ class ApplicationService:
             if not self.bot_running:
                 return False
             self.bot_running = False
-            self.log.info("[INFO] Stopping bot — dừng toàn bộ hoạt động...")
+            self.log.info("[INFO] Stopping bot — stopping all activities...")
             # Cancel every controller/feature workload and pending trigger so
             # nothing keeps moving/clicking/attacking after F10/Stop.
             for label, action in (
@@ -943,9 +1046,10 @@ class ApplicationService:
                 try:
                     action()
                 except Exception as exc:  # noqa: BLE001
-                    self.log.debug("[INFO] stop %s lỗi: %s", label, exc)
+                    self.log.debug("[INFO] stop %s failed: %s", label, exc)
             try:
                 self.ctx.extra["patrol_active"] = False
+                self.ctx.extra.pop("startup", None)
                 self.ctx.extra.pop(LAST_ATTACK_CAST, None)
                 self.ctx.extra.pop(LAST_BUFF_CAST, None)
                 self.input.stop_move()
@@ -1012,7 +1116,7 @@ class ApplicationService:
         ]
         mapping, conflicts = self._resolve_hotkeys(entries)
         for slot, name, vk, owner in conflicts:
-            self.log.warning("[HOTKEY] Bỏ qua hotkey %s (slot %d, code=0x%02X): trùng với %s",
+            self.log.warning("[HOTKEY] Skipping hotkey %s (slot %d, code=0x%02X): conflicts with %s",
                              name, slot, vk, owner)
         self.hotkeys.set_hotkeys(mapping)
         self.bus.publish("hotkeys_updated", self.hotkey_state())
@@ -1073,7 +1177,7 @@ class ApplicationService:
                 # Buff table / toggle changed: forget old timers so newly
                 # added, edited or re-enabled buffs cast right away.
                 self.buff.reset_state()
-                self.log.info("[Buff] Cấu hình buff thay đổi — làm mới thời gian hồi buff")
+                self.log.info("[Buff] Buff config changed — resetting buff cooldowns")
             self.refresh_hotkeys()
         elif section == "party":
             self.config.apply_party_patch(patch)
@@ -1085,7 +1189,7 @@ class ApplicationService:
             general_patch = patch.get("general") if isinstance(patch, dict) else None
             if isinstance(general_patch, dict) and "enable_item_management" in general_patch:
                 enabled = bool(self.config.item.general.get("enable_item_management", False))
-                self.log.info("[ItemProcessor] Tự động xử lý vật phẩm: %s", "BẬT" if enabled else "TẮT")
+                self.log.info("[ItemProcessor] Automatic item processing: %s", "ON" if enabled else "OFF")
                 if enabled and self.bot_running:
                     self.item_management.trigger_start_scheduled()
         elif section == "general":
@@ -1160,7 +1264,7 @@ class ApplicationService:
         if not bool(self.config.bot.patrol.get("patrol_use_waypoints", False)):
             self.config.apply_bot_patch({"patrol": {"patrol_use_waypoints": True}})
             self.bus.publish("config_updated", {"section": "bot"})
-            self.log.info("[Patrol] Đã bật tìm quái theo waypoints (list=%s, map=%s)", list_name, map_key)
+            self.log.info("[Patrol] Enabled waypoint monster hunting (list=%s, map=%s)", list_name, map_key)
 
     def patrol_delete_list(self, map_key: str, list_name: str) -> dict:
         patrol = self.config.patrol_delete_list(map_key, list_name)

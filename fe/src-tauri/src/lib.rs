@@ -1,4 +1,6 @@
 //! Tauri shell for GoC Lite.
+//! Live map entities resolve monster names from the game's .prj/Worldmap data.
+//! Auto chat verifies chat mode, pauses skill casting and blocks stray keys.
 //!
 //! On startup it locates the project root (the folder containing `app/`),
 //! spawns the Python backend (`python -m app --port 0 --token ...`) and waits
@@ -44,7 +46,18 @@
 //! never gets stuck outside; once inside it keeps returning to the saved
 //! Start / working-area centre point before attacking, then stays still and
 //! spams attack skills for 6s.  The return skill cast waits 0.25s after the
-//! last buff cast so the game does not drop it in the same tick as a buff.  Auto-chat sends enabled templates on Start/repeat
+//! last buff cast so the game does not drop it in the same tick as a buff.
+//! All skill actions go through one FIFO queue: attack skills cycle in exact
+//! z -> x -> c -> v -> b order, while keep-distance N is inserted into the
+//! same queue (near monster: N facing monster; left/right wall: face left/
+//! right then N).  The keep-distance skill has its own key/cooldown/state
+//! (raw key press) and is fully independent from attack skills; it is also
+//! prioritized to escape dead corners / stuck movement, map corners within
+//! +/-30px of the left/right map edge (face outward from the working area
+//! then N) and outside the working area to prevent stuck-map disconnects.
+//! Queue enqueue of N is idempotent (one pending N max) and casting keeps
+//! movement keys held (walk + attack together).  monster_filter is strict:
+//! only the selected monster name is attacked, otherwise stand still.  Auto-chat sends enabled templates on Start/repeat
 //! delay and types characters directly (Enter, backspaces, per-key typing,
 //! Enter) because the game ignores clipboard paste.  Startup order is
 //! auto chat -> buff -> return into working area -> cast attack skills.

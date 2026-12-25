@@ -73,6 +73,15 @@ DEFAULT_BOT: dict[str, Any] = {
     "enable_normal_attack": False,
     # Jumping/double-jump/jump-down in movement — off by default (walk left/right only)
     "enable_jump": False,
+    # Special "keep distance" skill: when the target gets closer than
+    # min_range, cast this skill then hold position and spam attack skills for
+    # keep_distance_hold seconds (default 6s) without moving.  Facing can be
+    # toward or away from the monster.
+    "keep_distance_enabled": False,
+    "keep_distance_keycode": 0,
+    "keep_distance_cooldown": 10.0,
+    "keep_distance_hold": 6.0,
+    "keep_distance_facing": "toward",
 }
 
 DEFAULT_SKILL: dict[str, Any] = {
@@ -97,6 +106,7 @@ DEFAULT_BUFFS = [
 DEFAULT_HEAL: dict[str, Any] = {
     "hp_heal1_enabled": True, "hp_heal1_key": " ", "hp_heal1_keycode": 33, "hp_heal1_trigger": 50.0,
     "hp_heal2_enabled": True, "hp_heal2_key": " ", "hp_heal2_keycode": 36, "hp_heal2_trigger": 50.0,
+    "hp_heal3_enabled": False, "hp_heal3_key": " ", "hp_heal3_keycode": 0, "hp_heal3_trigger": 75.0,
     "mp_heal1_enabled": True, "mp_heal1_key": " ", "mp_heal1_keycode": 34, "mp_heal1_trigger": 56.6,
     "mp_heal2_enabled": False, "mp_heal2_key": " ", "mp_heal2_keycode": 34, "mp_heal2_trigger": 50.0,
     "mp_heal3_enabled": False, "mp_heal3_key": " ", "mp_heal3_keycode": 0, "mp_heal3_trigger": 75.0,
