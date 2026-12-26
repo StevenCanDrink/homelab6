@@ -1687,6 +1687,26 @@ class CombatController(StoppableThread):
         self._nav_last_y = player.y
         elapsed = now - self._nav_step_started
 
+        # -- walk to the adjacent column-platform (original "Walk" edge) --
+        if step.action == "walk":
+            self._set_state("Moving")
+            cur_pid = nav.platform_at(player.x, player.y, y_tol=20.0)
+            if cur_pid == step.dst:
+                # crossed onto the destination platform
+                self._stop()
+                self._nav_plan.pop(0)
+                self._nav_reset_phase(now)
+                self._nav_retries = 0
+                return bool(self._nav_plan)
+            dx = step.land_x - player.x
+            if abs(dx) > 4.0:
+                self._move(1 if dx > 0 else -1)
+            else:
+                self._stop()
+            if elapsed > 2.5:
+                self._nav_fail(now, "walk")
+            return True
+
         # -- jump / double jump / high jump up ----------------------------
         if step.action in ("jump", "double_jump", "high_jump"):
             self._set_state("Jumping Up")
@@ -1807,10 +1827,17 @@ class CombatController(StoppableThread):
                 self._nav_phase = "drop"
                 self._nav_step_started = now
                 self._last_jump = now
+                drift = int(getattr(step, "drift", 0) or 0)
                 self._manual_queue.clear()
+                if drift:
+                    self._queue_manual("move", drift)
                 self._queue_manual("jump_down")
                 self._run_manual_queue(now)
                 return True
+            drift = int(getattr(step, "drift", 0) or 0)
+            if drift:
+                # DownJump_L / DownJump_R: drop through while drifting sideways.
+                self._move(drift)
             if now - self._nav_step_started > 2.5:
                 self._nav_fail(now, "drop")
             return True
@@ -2205,7 +2232,7 @@ class CombatController(StoppableThread):
         active_step = self._nav_plan[0] if self._nav_plan else None
         in_flight = bool(active_step is not None and (
             self._nav_phase in ("air", "drop", "rope", "rope_off")
-            or active_step.action in ("fall_left", "fall_right")))
+            or active_step.action in ("fall_left", "fall_right", "walk")))
 
         # 10s reach threshold: if the exact target is still not reachable
         # (same floor + attack range), skip it temporarily and stand still (or

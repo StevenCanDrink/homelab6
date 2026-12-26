@@ -777,10 +777,12 @@ class CapturePreferenceTests(unittest.TestCase):
 # ---------------------------------------------------------------------------
 
 class NavigatorTests(unittest.TestCase):
-    def _nav(self, raw: bytes, key: str = "nav_test") -> PlatformNavigator:
-        return PlatformNavigator(decode_map_binary(raw, key=key))
+    def _nav(self, raw: bytes, key: str = "nav_test", **kw) -> PlatformNavigator:
+        return PlatformNavigator(decode_map_binary(raw, key=key), **kw)
 
-    def test_platform_matching_rope_and_fall_edges(self) -> None:
+    def test_platform_extraction_matches_original_mapdata(self) -> None:
+        # Original exe MapData builder: terrain runs per column merged by
+        # endpoint distance, type-4 cells -> vertical rail segments.
         nav = self._nav(build_nav_map())
         low = nav.platform_at(100.0, 336.0)
         high = nav.platform_at(100.0, 16.0)
@@ -789,29 +791,18 @@ class NavigatorTests(unittest.TestCase):
         self.assertGreaterEqual(high, 0)
         self.assertGreaterEqual(lower, 0)
         self.assertEqual(len({low, high, lower}), 3)
+        # low platform: row 10, cols 1..5 (world x 32..192, y 336)
+        self.assertEqual((nav.platforms[low].col_x1, nav.platforms[low].col_x2), (1, 5))
+        self.assertEqual((nav.platforms[low].x1, nav.platforms[low].x2), (32.0, 192.0))
+        self.assertEqual(nav.platforms[low].type, 1)
+        # rope markers (type 4) become two type-4 rail platforms at x=96/128
+        rope_plats = [p for p in nav.platforms if p.type == 4]
+        self.assertEqual(len(rope_plats), 2)
+        self.assertEqual([p.col_x1 for p in rope_plats], [3, 4])
         self.assertEqual(len(nav.ropes), 1)
         self.assertAlmostEqual(nav.ropes[0].x, 112.0)
         self.assertAlmostEqual(nav.ropes[0].y_top, 32.0)
         self.assertAlmostEqual(nav.ropes[0].y_bottom, 320.0)
-        # gap 320 > high jump reach: only the rope connects low <-> high
-        up = nav.find_path(100.0, 336.0, 100.0, 16.0,
-                           allow_jump=True, allow_double_jump=True)
-        self.assertEqual([s.action for s in up], ["rope_up"])
-        self.assertEqual((up[0].takeoff_x, up[0].land_x, up[0].rope_x),
-                         (112.0, 112.0, 112.0))
-        self.assertTrue(any(s.action == "rope_down" and s.dst == low
-                            for s in nav.edges.get(high, [])))
-        down = nav.find_path(100.0, 16.0, 100.0, 336.0)
-        self.assertTrue(down)
-        self.assertIn(down[0].action, ("rope_down", "fall_left", "drop_down"))
-        # walking off the right edge of the low platform drops to the lower one
-        fall = nav.find_path(100.0, 336.0, 230.0, 400.0)
-        self.assertEqual([s.action for s in fall], ["fall_right"])
-        self.assertEqual(fall[0].dst, lower)
-        # climbing a rope does not depend on the jump toggle
-        self.assertEqual(
-            [s.action for s in nav.find_path(100.0, 336.0, 100.0, 16.0, allow_jump=False)],
-            ["rope_up"])
         # floor/tier identification helpers
         self.assertEqual(nav.floor_at(100.0, 336.0), low)
         self.assertEqual(nav.floor_at(100.0, 16.0), high)
@@ -819,56 +810,83 @@ class NavigatorTests(unittest.TestCase):
         self.assertTrue(nav.same_floor(100.0, 336.0, 150.0, 337.0))
         self.assertFalse(nav.same_floor(100.0, 336.0, 100.0, 16.0))
 
-    def test_jump_double_and_high_jump_edges(self) -> None:
-        # Physics-based edges (GoC GhostCore PathFinder simulation): gap 32
-        # (row 10 -> row 9) is reachable with a normal jump.
-        nav = self._nav(build_jump_map(9))
-        low = nav.platform_at(64.0, 336.0)
-        high = nav.platform_at(120.0, 304.0)
+    def test_fall_and_downjump_edges(self) -> None:
+        nav = self._nav(build_nav_map())
+        low = nav.platform_at(100.0, 336.0)
+        high = nav.platform_at(100.0, 16.0)
+        lower = nav.platform_at(230.0, 400.0)
+        # walking off the right edge of the low platform drops to the lower one
+        fall = nav.find_path(100.0, 336.0, 230.0, 400.0)
+        self.assertEqual(len(fall), 1)
+        self.assertIn(fall[0].raw_action, ("WalkDown_R", "Fall_R"))
+        self.assertEqual(fall[0].action, "fall_right")
+        self.assertEqual(fall[0].dst, lower)
+        self.assertAlmostEqual(fall[0].takeoff_x, 176.0)
+        self.assertAlmostEqual(fall[0].land_x, 240.0)
+        self.assertAlmostEqual(fall[0].land_y, 400.0)
+        # the original PathFinder has no rope-climb edges: the 320px gap is
+        # not traversable upward from the low platform
+        self.assertEqual(nav.find_path(100.0, 336.0, 100.0, 16.0), [])
+        # high -> low: drop through the type-1 platform (Ctrl+Down)
+        down = nav.find_path(100.0, 16.0, 100.0, 336.0)
+        self.assertTrue(down)
+        self.assertEqual(down[0].action, "drop_down")
+        self.assertIn(down[0].raw_action, ("DownJump", "DownJump_L", "DownJump_R"))
+        self.assertEqual(down[0].dst, low)
+        self.assertEqual(down[0].src, high)
+
+    def test_jump_and_double_jump_edges(self) -> None:
+        # A: row 10 cols 1..4 (y=336); B: row 6 cols 3..6 (y=208)
+        nav = self._nav(build_jump_map(6))
+        low = nav.platform_at(40.0, 336.0)
+        high = nav.platform_at(170.0, 208.0)
         self.assertNotEqual(low, high)
-        path = nav.find_path(64.0, 336.0, 120.0, 304.0)
-        self.assertEqual([s.action for s in path], ["jump"])
-        self.assertAlmostEqual(path[0].takeoff_x, 112.0)
-        self.assertAlmostEqual(path[0].land_x, 112.0)
-        self.assertAlmostEqual(path[0].land_y, 304.0)
-        # a double-jump edge exists as an alternative (avoid normal jump)
-        alt = nav.find_path(64.0, 336.0, 120.0, 304.0,
-                            avoid={(low, high, "jump")})
-        self.assertEqual([s.action for s in alt], ["double_jump"])
-        # with jumping disabled the upper platform is unreachable
-        self.assertEqual(nav.find_path(64.0, 336.0, 120.0, 304.0, allow_jump=False), [])
-        # gap 128 (row 10 -> row 6) is inside the simulated normal-jump reach
-        nav2 = self._nav(build_jump_map(6))
-        path2 = nav2.find_path(64.0, 336.0, 120.0, 208.0)
-        self.assertEqual([s.action for s in path2], ["jump"])
-        # stacked platforms (lower fully covered by upper): drop down Ctrl+Down
-        nav_drop = self._nav(build_stacked_map())
-        upper = nav_drop.floor_at(150.0, 208.0)
-        lower = nav_drop.floor_at(150.0, 272.0)
+        path = nav.find_path(40.0, 336.0, 170.0, 208.0)
+        self.assertEqual(len(path), 1)
+        self.assertEqual(path[0].action, "jump")
+        self.assertEqual(path[0].raw_action, "JumpN_R")
+        self.assertEqual((path[0].src, path[0].dst), (low, high))
+        self.assertAlmostEqual(path[0].takeoff_x, 48.0)
+        self.assertAlmostEqual(path[0].land_y, 208.0)
+        self.assertGreater(path[0].gap, 0.0)
+        # with jumping disabled (bot filter) the platform is unreachable
+        self.assertEqual(nav.find_path(40.0, 336.0, 170.0, 208.0, allow_jump=False), [])
+
+        # 256px climb: only the simulated double jump reaches (row 2)
+        nav2 = self._nav(build_jump_map(2))
+        path2 = nav2.find_path(40.0, 336.0, 112.0, 80.0)
+        self.assertEqual([(s.action, s.raw_action) for s in path2],
+                         [("double_jump", "DJ_JumpN_U")])
+        self.assertEqual(nav2.find_path(40.0, 336.0, 112.0, 80.0,
+                                        allow_double_jump=False), [])
+        # SetDoubleJump(false) rebuilds the graph without DJ_* edges
+        nav2.set_double_jump(False)
+        self.assertFalse(nav2.double_jump_enabled())
+        self.assertEqual(nav2.find_path(40.0, 336.0, 112.0, 80.0), [])
+        nav2.set_double_jump(True)
+        self.assertTrue(nav2.find_path(40.0, 336.0, 112.0, 80.0))
+
+    def test_drop_down_through_stacked_platforms(self) -> None:
+        nav = self._nav(build_stacked_map())
+        upper = nav.floor_at(80.0, 208.0)
+        lower = nav.floor_at(200.0, 272.0)
         self.assertNotEqual(upper, lower)
-        drop_path = nav_drop.find_path(150.0, 208.0, 150.0, 272.0)
+        # DownJump / DownJump_L / DownJump_R edges exist for type-1 platforms
+        raws = {e.raw_action: e for e in nav.platforms[upper].edges if e.dst == lower}
+        self.assertIn("DownJump", raws)
+        self.assertIn("DownJump_R", raws)
+        self.assertIn("DownJump_L", raws)
+        self.assertEqual(raws["DownJump_R"].drift, 1)
+        self.assertEqual(raws["DownJump_L"].drift, -1)
+        drop_path = nav.find_path(80.0, 208.0, 200.0, 272.0)
         self.assertEqual([s.action for s in drop_path], ["drop_down"])
+        self.assertEqual(drop_path[0].raw_action, "DownJump")
         self.assertEqual((drop_path[0].src, drop_path[0].dst), (upper, lower))
         self.assertAlmostEqual(drop_path[0].takeoff_x, 80.0)
         self.assertAlmostEqual(drop_path[0].land_y, 272.0)
-        self.assertTrue(64.0 <= drop_path[0].land_x <= 256.0)
+        self.assertAlmostEqual(drop_path[0].land_x, 144.0)  # clamped toward goal
         # drop-down is part of the jump toggle
-        self.assertEqual(nav_drop.find_path(150.0, 208.0, 150.0, 272.0, allow_jump=False), [])
-        # gap 320 exceeds what the simulated jump arcs reach inside this small
-        # synthetic map (the trajectory leaves the map top and aborts)
-        nav3 = self._nav(build_jump_map(0))
-        self.assertEqual(nav3.find_path(64.0, 336.0, 120.0, 16.0), [])
-        # gap 256 (row 10 -> row 2): double jump (Up twice) reaches the ledge
-        nav4 = self._nav(build_jump_map(2))
-        path4 = nav4.find_path(64.0, 336.0, 120.0, 80.0)
-        self.assertEqual([s.action for s in path4], ["double_jump"])
-        self.assertEqual(
-            [s.action for s in nav4.find_path(64.0, 336.0, 120.0, 80.0,
-                                              allow_double_jump=False)],
-            [])
-        self.assertEqual(
-            [s.action for s in nav4.find_path(64.0, 336.0, 120.0, 80.0, allow_jump=False)],
-            [])
+        self.assertEqual(nav.find_path(80.0, 208.0, 200.0, 272.0, allow_jump=False), [])
 
     @unittest.skipUnless((REAL_MAP_DIR / "t14_s8.map").is_file(), "real game map files not installed")
     def test_real_hunting_map_route_from_screenshot(self) -> None:
@@ -3372,7 +3390,7 @@ class ServiceIngestTests(unittest.TestCase):
     def test_jump_escalates_and_reach_timeout_skips_target(self) -> None:
         from app.game.state import MonsterInfo
         svc = self.svc
-        svc.ingest_map_binary("jump_test", build_jump_map(9), select=True)
+        svc.ingest_map_binary("jump_test", build_jump_map(6), select=True)
         svc.apply_config("bot", {"bot": {
             "enable_jump": True, "double_jump": True, "auto_attack": True,
             "working_min_x": 0, "working_min_y": 0,
@@ -3382,7 +3400,7 @@ class ServiceIngestTests(unittest.TestCase):
         # physics navigator's jump edge takes off at the platform cell center
         # x=112 and is a vertical jump (takeoff == landing x)
         svc.state.update_player(x=112.0, y=336.0, hp=100, max_hp=100, direction=1)
-        m = MonsterInfo(id=70, name="Quái trên", hp=0, max_hp=0, x=120.0, y=304.0,
+        m = MonsterInfo(id=70, name="Quái trên", hp=0, max_hp=0, x=170.0, y=208.0,
                         alive=True, monster_type=11369, slot=70)
         svc.state.set_monsters([m])
         svc.bot_running = True
@@ -3927,10 +3945,10 @@ class ServiceIngestTests(unittest.TestCase):
             svc.state.set_monsters([])
             svc.input.release_all_keys()
 
-    def test_combat_uses_platform_route_and_rope(self) -> None:
+    def test_combat_uses_platform_route(self) -> None:
         from app.game.state import MonsterInfo
         svc = self.svc
-        svc.ingest_map_binary("nav_test", build_nav_map(), select=True)
+        svc.ingest_map_binary("nav_test", build_jump_map(6), select=True)
         self.assertIsNotNone(svc.navigator)
         self.assertEqual(svc.state.get().map_key, "nav_test")
         svc.apply_config("bot", {"bot": {
@@ -3940,36 +3958,32 @@ class ServiceIngestTests(unittest.TestCase):
             "attack_range": 200, "min_range": 100, "monster_filter": 0,
         }, "skills": []})
         m = MonsterInfo(id=30, name="Quái tầng trên", hp=0, max_hp=0,
-                        x=100.0, y=16.0, alive=True, monster_type=11369, slot=30)
+                        x=170.0, y=208.0, alive=True, monster_type=11369, slot=30)
         svc.state.set_monsters([m])
-        svc.state.update_player(x=100.0, y=336.0, hp=100, max_hp=100, direction=1)
+        svc.state.update_player(x=40.0, y=336.0, hp=100, max_hp=100, direction=1)
         svc.bot_running = True
         try:
-            # walk to the rope takeoff x=112 first
+            # original graph route: JumpN_R edge from col 1 -> col 6 (row 6)
             svc.input.actions.clear()
             svc.combat._stop()
             svc.combat._move_dir = 0
             svc.combat._tick()
+            self.assertEqual([s.action for s in svc.combat._nav_plan[:1]], ["jump"])
+            self.assertEqual(svc.combat._nav_plan[0].raw_action, "JumpN_R")
+            self.assertEqual(svc.state.get().player.state_name, "Jumping Up")
             keys = [a["vk"] for a in svc.input.actions if a["action"] == "key_down"]
-            self.assertIn(0x27, keys)  # moves right toward rope x=112
-            self.assertEqual([s.action for s in svc.combat._nav_plan[:1]], ["rope_up"])
+            self.assertIn(0x27, keys)     # moves right toward the landing X
+            self.assertEqual(keys.count(0x26), 2)  # double jump (Up twice)
+            # mid-air tick, then land on the destination platform
             svc.combat._stop()
-            svc.state.update_player(x=112.0, y=336.0)
-            svc.input.actions.clear()
+            svc.state.update_player(x=150.0, y=170.0)
             svc.combat._tick()
-            keys = [a["vk"] for a in svc.input.actions if a["action"] == "key_down"]
-            self.assertIn(0x26, keys)  # holds Up to climb the rope
-            self.assertEqual(svc.state.get().player.state_name, "Climbing Up")
-            # once climbed onto the upper platform, the bot attacks the monster
-            svc.state.update_player(x=112.0, y=16.0)
             svc.input.actions.clear()
+            svc.state.update_player(x=208.0, y=208.0)
             svc.combat._tick()
+            self.assertEqual(svc.combat._nav_plan, [])
             self.assertEqual(svc.state.get().player.state_name, "Attacking")
             self.assertEqual(svc.state.get().player.target_id, 30)
-            self.assertEqual(svc.combat._nav_plan, [])
-            ups = [v for a in svc.input.actions if a["action"] == "key_up"
-                   for v in [a["vk"]] if v == 0x26]
-            self.assertTrue(ups)  # released the climb key
         finally:
             svc.bot_running = False
             svc.combat._clear_nav()
