@@ -38,13 +38,14 @@ from ..game.controllers import (
     LAST_ATTACK_CAST, LAST_BUFF_CAST, LockMapController, LootController,
 )
 from ..game.live_hud import LiveHudReader
+from ..game.live_map_detect import identify_map_strict
 from ..game.map_decoder import MapFormatError
 from ..game.map_service import MapService
 from ..game.monster_data import MonsterCatalog
 from ..game.navigator import PlatformNavigator
 from ..game.pathfinder import PathFinder
 from ..game.simulator import SimulationSource
-from ..game.state import GameStateStore, MonsterInfo
+from ..game.state import GameStateStore, MonsterInfo, PartyMember
 from ..net import packet_capture as net_capture
 from ..net.game_packet_decoder import GamePacket, GamePacketDecoder, special_event_for
 from ..net.goc_protocol import (
@@ -52,6 +53,13 @@ from ..net.goc_protocol import (
     MSG_MAP_BINARY,
     MSG_MAP_SEGMENT,
     MSG_MONSTER_UPDATE,
+    MSG_PARTY_DISBAND,
+    MSG_PARTY_HP_UPDATE,
+    MSG_PARTY_INVITE_REQ,
+    MSG_PARTY_LEAVE,
+    MSG_PARTY_UPDATE,
+    MSG_PLAYER_CHAT,
+    MSG_RESPONSE_DIALOG,
     decode_goc_frame,
 )
 from ..net.live_protocol import (
@@ -457,6 +465,62 @@ class ApplicationService:
             segs = decoded.get("segments", [])
             self.ctx.extra.setdefault("map_segments", {})[key] = segs
             summary.update({"applied": True, "key": key, "segments": len(segs)})
+        elif mtype == MSG_PARTY_INVITE_REQ:
+            # Packet hook (original PartyInviteReq -> PartyFeature auto accept)
+            sid = int(decoded.get("session_id", 0))
+            name = str(decoded.get("name") or "")
+            self.party.on_party_invite_req(sid, name)
+            summary.update({"applied": True, "session_id": sid, "name": name})
+        elif mtype == MSG_PARTY_UPDATE:
+            leader_id = int(decoded.get("session_id", 0))
+            old = {m.session_id: m for m in self.state.get().party}
+            members: list[PartyMember] = []
+            for item in decoded.get("members", []):
+                sid = int(item.get("session_id", 0))
+                prev = old.get(sid)
+                has_leader = any(int(it.get("session_id", 0)) == leader_id
+                                 for it in decoded.get("members", []))
+                members.append(PartyMember(
+                    session_id=sid,
+                    name=str(item.get("name") or (prev.name if prev else "")),
+                    level=int(item.get("level", prev.level if prev else 0)),
+                    hp=prev.hp if prev else 0,
+                    max_hp=prev.max_hp if prev else 0,
+                    mp=prev.mp if prev else 0,
+                    max_mp=prev.max_mp if prev else 0,
+                    is_leader=bool(sid == leader_id and has_leader),
+                    slot=int(item.get("slot", 0)),
+                    image_path=prev.image_path if prev else "",
+                ))
+            self.state.set_party(members)
+            self.party.on_party_update(members)
+            summary.update({"applied": True, "session_id": leader_id,
+                            "members": len(members)})
+        elif mtype == MSG_PARTY_LEAVE:
+            sid = int(decoded.get("session_id", 0))
+            self.state.remove_party_member(sid)
+            self.party.on_party_leave(sid)
+            summary.update({"applied": True, "session_id": sid})
+        elif mtype == MSG_PARTY_DISBAND:
+            self.state.clear_party()
+            self.party.on_party_disband()
+            summary.update({"applied": True})
+        elif mtype == MSG_PARTY_HP_UPDATE:
+            sid = int(decoded.get("session_id", 0))
+            self.state.update_party_hp(
+                sid, hp=int(decoded.get("hp", 0)), max_hp=int(decoded.get("max_hp", 0)),
+                mp=int(decoded.get("mp", 0)), max_mp=int(decoded.get("max_mp", 0)))
+            self.party.on_party_hp_update(sid)
+            summary.update({"applied": True, "session_id": sid})
+        elif mtype == MSG_RESPONSE_DIALOG:
+            rid = int(decoded.get("response_id", 0))
+            self.party.on_response_dialog(rid)
+            summary.update({"applied": True, "response_id": rid})
+        elif mtype == MSG_PLAYER_CHAT:
+            sender = str(decoded.get("name") or "")
+            message = str(decoded.get("message") or "")
+            self.state.emit_chat(sender, message)
+            summary.update({"applied": True, "sender": sender, "message": message})
         else:
             summary["ignored"] = True
             summary["length"] = len(frame)
@@ -785,7 +849,10 @@ class ApplicationService:
     def _live_detect_worker(self, points: list[tuple[float, float]],
                             epoch: int = 0) -> None:
         try:
-            res = self.maps.identify_map(points)
+            # Strict exact-column terrain match (legacy MapService.identify_map
+            # matches any profile byte in the cell column, which can pick a
+            # different map than the one the player is standing on).
+            res = identify_map_strict(points, self.maps._map_files())
             if res is None:
                 self.log.debug("[Map] Live map could not be identified yet (%d points)", len(points))
                 return

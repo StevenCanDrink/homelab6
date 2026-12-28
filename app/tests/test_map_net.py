@@ -228,6 +228,100 @@ def build_map_binary_frame(key: str, data: bytes, compressed: bool = True) -> by
     return bytes([MSG_MAP_BINARY]) + struct.pack("<H", len(kb)) + kb + struct.pack("<I", len(blob)) + blob
 
 
+def build_party_invite_frame(session_id: int, name: str) -> bytes:
+    """Logical frame 0x70 PartyInviteReq: i32 sessionID + u16 len + name."""
+    nb = name.encode("utf-8")
+    return bytes([0x70]) + struct.pack("<iH", session_id, len(nb)) + nb
+
+
+def build_party_leave_frame(session_id: int) -> bytes:
+    """Logical frame 0x72 PartyLeave: i32 sessionID."""
+    return bytes([0x72]) + struct.pack("<i", session_id)
+
+
+def build_party_disband_frame() -> bytes:
+    """Logical frame 0x73 PartyDisband (no payload)."""
+    return bytes([0x73])
+
+
+def build_party_update_frame(party_id: int, members: list[tuple[int, int, int, str]]) -> bytes:
+    """Logical frame 0x74 PartyUpdate; members = (slot, session_id, level, name)."""
+    body = bytearray(bytes([0x74]) + struct.pack("<iH", party_id, len(members)))
+    for slot, sid, level, name in members:
+        nb = name.encode("utf-8")
+        body += struct.pack("<biHH", slot, sid, level, len(nb)) + nb
+    return bytes(body)
+
+
+def build_party_hp_frame(session_id: int, max_hp: int, hp: int, max_mp: int, mp: int) -> bytes:
+    """Logical frame 0x75 PartyHPUpdate: five i32 (sid, maxHP, HP, maxMP, MP)."""
+    return bytes([0x75]) + struct.pack("<5i", session_id, max_hp, hp, max_mp, mp)
+
+
+def build_response_dialog_frame(response_id: int) -> bytes:
+    """Logical frame 0x17 ResponseDialog: i32 responseID."""
+    return bytes([0x17]) + struct.pack("<i", response_id)
+
+
+def build_player_chat_frame(name: str, message: str, channel: int = 0,
+                            session_id: int = 0) -> bytes:
+    """Logical frame 0x62 PlayerChat."""
+    nb = name.encode("utf-8")
+    mb = message.encode("utf-8")
+    return (bytes([0x62, channel & 0xFF]) + struct.pack("<iH", session_id, len(nb)) + nb
+            + struct.pack("<H", len(mb)) + mb)
+
+
+def build_ident_map_a() -> bytes:
+    """12x12 map: 8 terrain cells (row 5, cols 2..9) with surface y=176."""
+    width, height = 12, 12
+    spec = {(c, 5): (1, 1, 16) for c in range(2, 10)}
+    def layer(sp):
+        out = bytearray()
+        for col in range(width):
+            for row in range(height):
+                item = sp.get((col, row))
+                out += make_cell(*item) if item is not None else make_cell()
+        return bytes(out)
+    return struct.pack("<II", width, height) + layer(spec) + layer({})
+
+
+def build_ident_map_b() -> bytes:
+    """Decoy map matching the same points only under the legacy loose rule.
+
+    Ground points sit at x offset 16 inside their column (y=175).  The decoy
+    puts height 16 at profile byte 0 only (so the legacy "any profile byte in
+    the column" check matches) and 255 at offset 16 (so exact-column matching
+    fails).  Row 4 cols 4/6 carry height 12 at offset 0 (y=140) to loosely
+    match the two hovering points.
+    """
+    width, height = 12, 12
+    def layer(sp):
+        out = bytearray()
+        for col in range(width):
+            for row in range(height):
+                item = sp.get((col, row))
+                out += make_cell(*item) if item is not None else make_cell()
+        return bytes(out)
+    spec = {}
+    for c in range(2, 10):
+        prof = [255] * 32
+        prof[0] = 16
+        spec[(c, 5)] = (1, 1, prof)
+    for c in (4, 6):
+        prof = [255] * 32
+        prof[0] = 12
+        spec[(c, 4)] = (1, 1, prof)
+    return struct.pack("<II", width, height) + layer(spec) + layer({})
+
+
+def build_ident_points() -> list[tuple[float, float]]:
+    """8 ground points (surface 176 - 1) + 2 hovering points (y=140)."""
+    pts = [(float(c * 32 + 16), 175.0) for c in range(2, 10)]
+    pts += [(float(4 * 32 + 16), 140.0), (float(6 * 32 + 16), 140.0)]
+    return pts
+
+
 def build_raw_frame(opcode: int, payload: bytes = b"", header: int = 1) -> bytes:
     return struct.pack("<HHH", header, opcode, 6 + len(payload)) + payload
 
@@ -383,6 +477,35 @@ class MapDecoderTests(unittest.TestCase):
             self.assertEqual(svc.snapshot_for("demo")["width"], 4)
             # unknown map
             self.assertFalse(svc.snapshot_for("does_not_exist")["available"])
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+
+    def test_live_map_identify_strict_exact_column(self) -> None:
+        """Auto map detection must use exact-column terrain matching.
+
+        The legacy loose check matches the decoy (all 10 points), while the
+        strict detector picks the map the entities are actually standing on.
+        """
+        from app.game.live_map_detect import identify_map_strict
+        tmp = Path(tempfile.mkdtemp(prefix="goc_ident_strict_"))
+        mapdir = tmp / "maps"
+        mapdir.mkdir()
+        try:
+            (mapdir / "map_a.map").write_bytes(build_ident_map_a())
+            (mapdir / "map_b.map").write_bytes(build_ident_map_b())
+            pts = build_ident_points()
+            with unittest.mock.patch("app.game.map_service.DEFAULT_GAME_MAP_DIRS", []):
+                svc = MapService(tmp, map_dir=mapdir)
+            # legacy behaviour (kept unchanged): loose matching picks decoy
+            old = svc.identify_map(pts)
+            self.assertIsNotNone(old)
+            self.assertEqual(old["key"], "map_b")
+            # strict detector picks the real map (8 ground hits, 2 hover ignored)
+            strict = identify_map_strict(pts, svc._map_files())
+            self.assertIsNotNone(strict)
+            self.assertEqual(strict["key"], "map_a")
+            self.assertEqual((strict["hits"], strict["total"], strict["second"]),
+                             (8, 10, 0))
         finally:
             shutil.rmtree(tmp, ignore_errors=True)
 
@@ -2755,6 +2878,195 @@ class ServiceIngestTests(unittest.TestCase):
         finally:
             svc.bot_running = False
 
+    def test_goc_party_packets_decode_and_apply(self) -> None:
+        from app.net.goc_protocol import (
+            MSG_PARTY_DISBAND, MSG_PARTY_HP_UPDATE, MSG_PARTY_INVITE_REQ,
+            MSG_PARTY_LEAVE, MSG_PARTY_UPDATE, MSG_PLAYER_CHAT, MSG_RESPONSE_DIALOG,
+            decode_goc_frame,
+        )
+        d = decode_goc_frame(build_party_invite_frame(77, "ThủLĩnh"))
+        self.assertEqual((d["type"], d["session_id"], d["name"]),
+                         (MSG_PARTY_INVITE_REQ, 77, "ThủLĩnh"))
+        upd = decode_goc_frame(build_party_update_frame(100, [
+            (0, 100, 45, "Leader"), (1, 200, 50, "Bob")]))
+        self.assertEqual(upd["session_id"], 100)
+        self.assertEqual(
+            [(m["slot"], m["session_id"], m["level"], m["name"]) for m in upd["members"]],
+            [(0, 100, 45, "Leader"), (1, 200, 50, "Bob")])
+        hp = decode_goc_frame(build_party_hp_frame(200, 1000, 750, 500, 321))
+        self.assertEqual((hp["type"], hp["session_id"], hp["max_hp"], hp["hp"],
+                          hp["max_mp"], hp["mp"]),
+                         (MSG_PARTY_HP_UPDATE, 200, 1000, 750, 500, 321))
+        self.assertEqual(decode_goc_frame(build_party_leave_frame(200))["type"], MSG_PARTY_LEAVE)
+        self.assertEqual(decode_goc_frame(build_party_disband_frame())["type"], MSG_PARTY_DISBAND)
+        self.assertEqual(decode_goc_frame(build_response_dialog_frame(4321))["response_id"], 4321)
+        self.assertEqual(decode_goc_frame(build_response_dialog_frame(4321))["type"],
+                         MSG_RESPONSE_DIALOG)
+        chat = decode_goc_frame(build_player_chat_frame("Alice", "pt", channel=1, session_id=9))
+        self.assertEqual((chat["type"], chat["channel"], chat["session_id"],
+                          chat["name"], chat["message"]),
+                         (MSG_PLAYER_CHAT, 1, 9, "Alice", "pt"))
+
+        svc = self.svc
+        try:
+            res = svc.ingest_goc_frame(build_party_update_frame(100, [
+                (0, 100, 45, "Leader"), (1, 200, 50, "Bob")]))
+            self.assertTrue(res["applied"])
+            party = svc.state.get().party
+            self.assertEqual([(m.session_id, m.name, m.level, m.slot, m.is_leader) for m in party],
+                             [(100, "Leader", 45, 0, True), (200, "Bob", 50, 1, False)])
+            self.assertTrue(svc.state.get().party_in_party)
+            svc.ingest_goc_frame(build_party_hp_frame(200, 1000, 750, 500, 321))
+            bob = [m for m in svc.state.get().party if m.session_id == 200][0]
+            self.assertEqual((bob.hp, bob.max_hp, bob.mp, bob.max_mp), (750, 1000, 321, 500))
+            svc.ingest_goc_frame(build_party_leave_frame(100))
+            self.assertEqual(svc.state.get().party, [])
+            svc.ingest_goc_frame(build_party_update_frame(0, [(0, 300, 10, "Solo")]))
+            svc.ingest_goc_frame(build_party_disband_frame())
+            self.assertEqual(svc.state.get().party, [])
+            # PlayerChat packet -> state chat listener -> magic word invite queue
+            svc.apply_config("party", {"party_auto_party": True,
+                                       "party_by_magic_word": True,
+                                       "party_magic_word": "pt"})
+            svc.party.clear_pending()
+            svc.bot_running = True
+            res = svc.ingest_goc_frame(build_player_chat_frame("Alice", "pt"))
+            self.assertTrue(res["applied"])
+            self.assertEqual([n for n, _ts in svc.party._invite_queue], ["Alice"])
+            svc.ingest_goc_frame(build_player_chat_frame("Alice", "not-pt"))
+            self.assertEqual(len(svc.party._invite_queue), 1)
+        finally:
+            svc.bot_running = False
+            svc.party.clear_pending()
+
+    def test_party_auto_accept_packet_hook_like_original(self) -> None:
+        from app.game.state import PartyMember
+        svc = self.svc
+        svc.apply_config("party", {
+            "party_auto_accept": True, "party_accept_all": False,
+            "use_blacklist": True, "party_blacklist": "BadGuy",
+            "party_accept_only": "Alice\nBob",
+        })
+        svc.party.clear_pending()
+        svc.bot_running = True
+        try:
+            attack_vk = svc.input._key_cfg("key_normal_attack", 32)
+            # blacklist: rejected without pending accept or key spam
+            svc.input.actions.clear()
+            self.assertFalse(svc.party.handle_party_invite("BadGuy"))
+            self.assertIsNone(svc.party._pending_accept)
+            svc.ingest_goc_frame(build_party_invite_frame(55, "BadGuy"))
+            self.assertIsNone(svc.party._pending_accept)
+            self.assertEqual([a for a in svc.input.actions if a["action"] == "key_down"], [])
+            # AcceptOnly: name not in list rejected, listed name accepted
+            self.assertFalse(svc.party.handle_party_invite("Charlie"))
+            self.assertIsNone(svc.party._pending_accept)
+            res = svc.ingest_goc_frame(build_party_invite_frame(66, "Alice"))
+            self.assertTrue(res["applied"])
+            pend = svc.party._pending_accept
+            self.assertIsNotNone(pend)
+            self.assertEqual((pend["name"], pend["generation"]), ("Alice", 1))
+            # wait thread presses key_normal_attack every 200 ms (not faster)
+            t0 = pend["next_at"]
+            svc.input.actions.clear()
+            svc.party._tick_accept(t0)
+            downs = [a["vk"] for a in svc.input.actions if a["action"] == "key_down"]
+            self.assertEqual(downs, [attack_vk])
+            self.assertAlmostEqual(pend["next_at"], t0 + 0.2, places=6)
+            svc.input.actions.clear()
+            svc.party._tick_accept(t0 + 0.05)
+            self.assertEqual([a for a in svc.input.actions if a["action"] == "key_down"], [])
+            svc.party._tick_accept(t0 + 0.2)
+            downs = [a["vk"] for a in svc.input.actions if a["action"] == "key_down"]
+            self.assertEqual(downs, [attack_vk])
+
+            # newer invite replaces the older pending one (generation changes)
+            svc.ingest_goc_frame(build_party_invite_frame(67, "Bob"))
+            self.assertEqual(svc.party._pending_accept["name"], "Bob")
+            self.assertEqual(svc.party._pending_accept["generation"], 2)
+
+            # PartyUpdate containing the inviter -> joined: pending cleared
+            svc.ingest_goc_frame(build_party_update_frame(67, [
+                (0, 67, 40, "Bob"), (1, 1, 30, "Me")]))
+            self.assertIsNone(svc.party._pending_accept)
+        finally:
+            svc.bot_running = False
+            svc.party.clear_pending()
+            svc.state.clear_party()
+
+        # ResponseDialog clears a pending accept (server refused / dialog shown)
+        svc.apply_config("party", {"party_blacklist": "", "party_accept_only": "",
+                                   "party_auto_accept": True})
+        svc.bot_running = True
+        try:
+            svc.ingest_goc_frame(build_party_invite_frame(88, "Alice"))
+            self.assertIsNotNone(svc.party._pending_accept)
+            res = svc.ingest_goc_frame(build_response_dialog_frame(999))
+            self.assertTrue(res["applied"])
+            self.assertIsNone(svc.party._pending_accept)
+
+            # 10 s timeout
+            svc.ingest_goc_frame(build_party_invite_frame(89, "Alice"))
+            pend = svc.party._pending_accept
+            svc.party._tick_accept(pend["deadline"] + 0.01)
+            self.assertIsNone(svc.party._pending_accept)
+
+            # bot stop clears pending on the next wait tick
+            svc.ingest_goc_frame(build_party_invite_frame(90, "Alice"))
+            svc.bot_running = False
+            svc.party._tick_accept(time.monotonic())
+            self.assertIsNone(svc.party._pending_accept)
+
+            # chat sending: original does not spam keys / set pending
+            svc.bot_running = True
+            svc.coordinator.set_chat_sending(True)
+            self.assertFalse(svc.party.handle_party_invite("Alice"))
+            self.assertIsNone(svc.party._pending_accept)
+            svc.coordinator.set_chat_sending(False)
+            # auto accept disabled
+            svc.apply_config("party", {"party_auto_accept": False})
+            self.assertFalse(svc.party.handle_party_invite("Alice"))
+        finally:
+            svc.coordinator.set_chat_sending(False)
+            svc.bot_running = False
+            svc.party.clear_pending()
+            svc.apply_config("party", {"party_auto_accept": True, "use_blacklist": False,
+                                       "party_accept_only": ""})
+
+    def test_party_check_frequency_halved(self) -> None:
+        from app.features import party as party_mod
+        self.assertEqual(party_mod.PARTY_TICK, 0.5)
+        self.assertEqual(party_mod.DIALOG_CHECK_INTERVAL, 1.0)
+        self.assertEqual(party_mod.PARTY_SCAN_INTERVAL, 10.0)
+        self.assertEqual(party_mod.ACCEPT_KEY_INTERVAL, 0.2)
+        self.assertEqual(party_mod.ACCEPT_TIMEOUT, 10.0)
+        svc = self.svc
+        svc.bot_running = True
+        calls = {"dialog": 0, "scan": 0}
+        try:
+            with unittest.mock.patch.object(svc.party, "_check_auto_accept",
+                                            side_effect=lambda: calls.__setitem__("dialog", calls["dialog"] + 1)), \
+                    unittest.mock.patch.object(svc.party, "scan_party_members",
+                                               side_effect=lambda: calls.__setitem__("scan", calls["scan"] + 1)), \
+                    unittest.mock.patch.object(svc.party, "_update_shares"), \
+                    unittest.mock.patch("app.features.party.time.monotonic", return_value=500.0):
+                svc.party._next_dialog_check = 0.0
+                svc.party._next_scan = 0.0
+                svc.party._tick()
+                self.assertEqual(calls, {"dialog": 1, "scan": 1})
+                # same instant -> throttled (1.0 s dialog hook / 10 s scan hook)
+                svc.party._tick()
+                self.assertEqual(calls, {"dialog": 1, "scan": 1})
+                # next dialog check only after 1.0 s, scan still throttled
+                with unittest.mock.patch("app.features.party.time.monotonic", return_value=501.0):
+                    svc.party._tick()
+                self.assertEqual(calls, {"dialog": 2, "scan": 1})
+                with unittest.mock.patch("app.features.party.time.monotonic", return_value=510.0):
+                    svc.party._tick()
+                self.assertEqual(calls, {"dialog": 3, "scan": 2})
+        finally:
+            svc.bot_running = False
+
     def test_party_scan_captures_screen_once(self) -> None:
         import numpy as np
         svc = self.svc
@@ -3822,6 +4134,26 @@ class ServiceIngestTests(unittest.TestCase):
             svc.bot_running = False
             svc.lockmap.on_bot_stop()
             svc.input.release_all_keys()
+
+    def test_live_detect_worker_uses_strict_identify(self) -> None:
+        svc = self.svc
+        tmp = Path(tempfile.mkdtemp(prefix="goc_live_ident_"))
+        try:
+            pa = tmp / "map_a.map"
+            pb = tmp / "map_b.map"
+            pa.write_bytes(build_ident_map_a())
+            pb.write_bytes(build_ident_map_b())
+            pts = build_ident_points()
+            files = [("map_a", pa), ("map_b", pb)]
+            svc.state.set_map("")
+            svc._live_slots.clear()
+            with unittest.mock.patch.object(svc.maps, "_map_files", return_value=files):
+                svc._live_detect_worker(pts, svc._live_map_epoch)
+            # strict matcher picks the real map (legacy identify_map -> map_b)
+            self.assertEqual(svc.state.get().map_key, "map_a")
+        finally:
+            svc.state.set_map("")
+            shutil.rmtree(tmp, ignore_errors=True)
 
     def test_intra_map_teleport_does_not_reload_map(self) -> None:
         """A big position jump inside the same map (dash/teleport skill) must

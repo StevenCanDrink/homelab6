@@ -10,11 +10,17 @@ here:
 
     type 17  (0x11) GameStateInfo (player + nearby monster entries)
     type 22  (0x16) MonsterUpdate (MonsterInfo)
+    type 23  (0x17) ResponseDialog (responseID)
     type 97  (0x61) MapBinaryData (map key + gzip/raw .map binary)
     type 64  (0x40) MapSegmentData (ground/platform segments)
     type 65  (0x41) MapPathData (raw kept, layout not fully recovered)
+    type 98  (0x62) PlayerChat (channel + sender + name + message)
     type 106 (0x6A) WarpGateAreas
-    type 116 (0x74) PartyUpdate
+    type 112 (0x70) PartyInviteReq (inviter sessionID + name)
+    type 114 (0x72) PartyLeave (sessionID)
+    type 115 (0x73) PartyDisband
+    type 116 (0x74) PartyUpdate (party sessionID + member list)
+    type 117 (0x75) PartyHPUpdate (sessionID + HP/MP ints)
 
 Fields are read little-endian.  All decoders validate lengths and never raise
 on truncated input (they return ``None`` instead).
@@ -28,11 +34,17 @@ from ..game.map_decoder import MapFormatError, parse_go_frame_map_binary
 
 MSG_GAME_STATE = 0x11
 MSG_MONSTER_UPDATE = 0x16
+MSG_RESPONSE_DIALOG = 0x17
 MSG_MAP_SEGMENT = 0x40
 MSG_MAP_PATH = 0x41
 MSG_MAP_BINARY = 0x61
+MSG_PLAYER_CHAT = 0x62
 MSG_WARP_GATE_AREAS = 0x6A
+MSG_PARTY_INVITE_REQ = 0x70
+MSG_PARTY_LEAVE = 0x72
+MSG_PARTY_DISBAND = 0x73
 MSG_PARTY_UPDATE = 0x74
+MSG_PARTY_HP_UPDATE = 0x75
 
 
 def _i32(frame: bytes, off: int) -> int:
@@ -189,6 +201,106 @@ def decode_map_segment_frame(frame: bytes) -> Optional[dict[str, Any]]:
     return {"type": MSG_MAP_SEGMENT, "map_key": key, "segments": segments}
 
 
+def decode_response_dialog(frame: bytes) -> Optional[dict[str, Any]]:
+    """Type 0x17 — ResponseDialog (GhostCore DecodeResponseDialog): int32 id."""
+    if len(frame) < 5:
+        return None
+    return {"type": MSG_RESPONSE_DIALOG, "response_id": _i32(frame, 1)}
+
+
+def decode_player_chat(frame: bytes) -> Optional[dict[str, Any]]:
+    """Type 0x62 — PlayerChat (GhostCore DecodePlayerChat).
+
+    layout: ``[u8 channel][i32 sessionID][u16 nameLen][name][u16 msgLen][msg]``
+    """
+    if len(frame) < 8:
+        return None
+    channel = frame[1]
+    session_id = _i32(frame, 2)
+    name_len = _u16(frame, 6)
+    off = 8 + name_len
+    if off + 2 > len(frame):
+        return None
+    name = frame[8:off].decode("utf-8", errors="replace")
+    msg_len = _u16(frame, off)
+    off += 2
+    if off + msg_len > len(frame):
+        return None
+    message = frame[off:off + msg_len].decode("utf-8", errors="replace")
+    return {"type": MSG_PLAYER_CHAT, "channel": channel,
+            "session_id": session_id, "name": name, "message": message}
+
+
+def decode_party_invite_req(frame: bytes) -> Optional[dict[str, Any]]:
+    """Type 0x70 — PartyInviteReq (GhostCore DecodePartyInviteReq).
+
+    layout: ``[i32 sessionID][u16 nameLen][name]`` starting at frame[1].
+    """
+    if len(frame) < 7:
+        return None
+    session_id = _i32(frame, 1)
+    name_len = _u16(frame, 5)
+    if 7 + name_len > len(frame):
+        return None
+    name = frame[7:7 + name_len].decode("utf-8", errors="replace")
+    return {"type": MSG_PARTY_INVITE_REQ, "session_id": session_id, "name": name}
+
+
+def decode_party_leave(frame: bytes) -> Optional[dict[str, Any]]:
+    """Type 0x72 — PartyLeave (GhostCore DecodePartyLeave): int32 sessionID."""
+    if len(frame) < 5:
+        return None
+    return {"type": MSG_PARTY_LEAVE, "session_id": _i32(frame, 1)}
+
+
+def decode_party_disband(frame: bytes) -> dict[str, Any]:
+    """Type 0x73 — PartyDisband (no payload)."""
+    return {"type": MSG_PARTY_DISBAND}
+
+
+def decode_party_update(frame: bytes) -> Optional[dict[str, Any]]:
+    """Type 0x74 — PartyUpdate (GhostCore DecodePartyUpdate).
+
+    layout: ``[i32 partySessionID][u16 memberCount]`` then per member
+    ``[u8 slot][i32 sessionID][u16 level][u16 nameLen][name]``.
+    """
+    if len(frame) < 7:
+        return None
+    party_id = _i32(frame, 1)
+    count = _u16(frame, 5)
+    off = 7
+    members: list[dict[str, Any]] = []
+    for _ in range(count):
+        if off + 9 > len(frame):
+            return None
+        slot = struct.unpack_from("<b", frame, off)[0]
+        session_id = _i32(frame, off + 1)
+        level = _u16(frame, off + 5)
+        name_len = _u16(frame, off + 7)
+        off += 9
+        if off + name_len > len(frame):
+            return None
+        name = frame[off:off + name_len].decode("utf-8", errors="replace")
+        off += name_len
+        members.append({"slot": slot, "session_id": session_id,
+                        "level": level, "name": name})
+    return {"type": MSG_PARTY_UPDATE, "session_id": party_id, "members": members}
+
+
+def decode_party_hp_update(frame: bytes) -> Optional[dict[str, Any]]:
+    """Type 0x75 — PartyHPUpdate (GhostCore DecodePartyHPUpdate).
+
+    Five little-endian int32 starting at frame[1].  The GhostCore caller maps
+    info fields to the member struct as: hp=[9..12], max_hp=[5..8],
+    mp=[17..20], max_mp=[13..16].
+    """
+    if len(frame) < 21:
+        return None
+    vals = [_i32(frame, 1 + i * 4) for i in range(5)]
+    return {"type": MSG_PARTY_HP_UPDATE, "session_id": vals[0],
+            "max_hp": vals[1], "hp": vals[2], "max_mp": vals[3], "mp": vals[4]}
+
+
 def decode_generic(frame: bytes) -> dict[str, Any]:
     if not frame:
         return {"type": None, "data": b""}
@@ -198,8 +310,15 @@ def decode_generic(frame: bytes) -> dict[str, Any]:
 DECODERS = {
     MSG_GAME_STATE: decode_game_state,
     MSG_MONSTER_UPDATE: decode_monster_update,
+    MSG_RESPONSE_DIALOG: decode_response_dialog,
     MSG_MAP_BINARY: decode_map_binary_frame,
     MSG_MAP_SEGMENT: decode_map_segment_frame,
+    MSG_PLAYER_CHAT: decode_player_chat,
+    MSG_PARTY_INVITE_REQ: decode_party_invite_req,
+    MSG_PARTY_LEAVE: decode_party_leave,
+    MSG_PARTY_DISBAND: decode_party_disband,
+    MSG_PARTY_UPDATE: decode_party_update,
+    MSG_PARTY_HP_UPDATE: decode_party_hp_update,
 }
 
 

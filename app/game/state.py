@@ -236,6 +236,27 @@ class GameStateStore:
             self._state.party_in_party = True
         self._publish("state_party", None)
 
+    def update_party_hp(self, session_id: int, hp: int = 0, max_hp: int = 0,
+                        mp: int = 0, max_mp: int = 0) -> bool:
+        """Apply a PartyHPUpdate packet to one member (like the original hook)."""
+        changed = False
+        with self._lock:
+            for m in self._state.party:
+                if m.session_id == session_id:
+                    if max_hp > 0:
+                        m.max_hp = int(max_hp)
+                    if hp > 0 or max_hp > 0:
+                        m.hp = int(hp)
+                    if max_mp > 0:
+                        m.max_mp = int(max_mp)
+                    if mp > 0 or max_mp > 0:
+                        m.mp = int(mp)
+                    changed = True
+                    break
+        if changed:
+            self._publish("state_party", None)
+        return changed
+
     def remove_party_member(self, session_id: int) -> None:
         with self._lock:
             self._state.party = [m for m in self._state.party if m.session_id != session_id]
